@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Reports - Cogno Solution</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+        }
+        
+        /* Header */
+        .header {
+            background: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .back-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: #f3f4f6;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #374151;
+            font-size: 1.1rem;
+        }
+        
+        .back-btn:hover { background: #e5e7eb; }
+        
+        .header h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        /* Content */
+        .content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            color: #6b7280;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            color: #d1d5db;
+            margin-bottom: 1rem;
+        }
+        
+        .empty-state h3 {
+            font-size: 1.1rem;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Report Cards */
+        .report-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .report-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+        }
+        
+        .report-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .report-type {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            background: #dbeafe;
+            color: #1e40af;
+            font-weight: 500;
+        }
+        
+        .report-type.assessment { background: #fef3c7; color: #92400e; }
+        .report-type.progress { background: #d1fae5; color: #065f46; }
+        .report-type.diagnosis { background: #ede9fe; color: #5b21b6; }
+        
+        .report-meta {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+        
+        .report-meta span {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        
+        .report-preview {
+            font-size: 0.9rem;
+            color: #4b5563;
+            margin-top: 0.75rem;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+        
+        .modal-overlay.show { display: flex; }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: white;
+        }
+        
+        .modal-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: #f3f4f6;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #6b7280;
+        }
+        
+        .modal-body { padding: 1.5rem; }
+        
+        .report-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .report-section h4 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .report-section p {
+            font-size: 0.9rem;
+            color: #4b5563;
+            line-height: 1.6;
+            background: #f9fafb;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-around;
+            padding: 0.5rem 0;
+            z-index: 100;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            color: #6b7280;
+            text-decoration: none;
+            font-size: 0.7rem;
+            gap: 0.25rem;
+        }
+        
+        .nav-item i { font-size: 1.25rem; }
+        .nav-item.active { color: #4f46e5; }
+        
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <button class="back-btn" onclick="history.back()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h1>My Reports</h1>
+    </header>
+    
+    <!-- Content -->
+    <div class="content">
+        <div id="reports-container">
+            <div class="loading">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading reports...
+            </div>
+        </div>
+    </div>
+    
+    <!-- Report Modal -->
+    <div class="modal-overlay" id="report-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Report Details</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Filled dynamically -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../learn/index.html" class="nav-item">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../doctors/index.html" class="nav-item active">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase-client.js"></script>
+    
+    <script>
+        let reports = [];
+        let userId = null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            const container = document.getElementById('reports-container');
+            
+            try {
+                await CognoSupabase.init();
+                
+                const { data: { user }, error: userError } = await CognoSupabase.client.auth.getUser();
+                if (userError) throw userError;
+                
+                if (!user) {
+                    window.location.href = '../auth/login.html';
+                    return;
+                }
+                
+                userId = user.id;
+                console.log('User ID:', userId);
+                await loadReports();
+            } catch (err) {
+                console.error('Initialization error:', err);
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-exclamation-circle"></i>
+                        <h3>Error Loading</h3>
+                        <p>${err.message || 'Please try again or login again.'}</p>
+                    </div>
+                `;
+            }
+        });
+        
+        async function loadReports() {
+            const container = document.getElementById('reports-container');
+            
+            try {
+                // Fetch reports where patient_id is the current user
+                const { data, error } = await CognoSupabase.client
+                    .from('doctor_reports')
+                    .select(`
+                        *,
+                        doctor:profiles!doctor_reports_doctor_id_fkey(full_name, display_name)
+                    `)
+                    .eq('patient_id', userId)
+                    .order('created_at', { ascending: false });
+                
+                console.log('Reports query result:', { data, error });
+                
+                if (error) throw error;
+                
+                reports = data || [];
+                
+                if (reports.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fa-solid fa-file-circle-check"></i>
+                            <h3>No Reports Yet</h3>
+                            <p>Your doctor will share reports with you after your consultations.</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = reports.map(report => {
+                    const doctorName = report.doctor?.full_name || report.doctor?.display_name || 'Unknown';
+                    return `
+                    <div class="report-card" onclick="viewReport('${report.id}')">
+                        <div class="report-header">
+                            <span class="report-title">${escapeHtml(report.title)}</span>
+                            <span class="report-type ${report.report_type}">${capitalize(report.report_type)}</span>
+                        </div>
+                        <div class="report-meta">
+                            <span><i class="fa-solid fa-user-doctor"></i> Dr. ${escapeHtml(doctorName)}</span>
+                            <span><i class="fa-solid fa-calendar"></i> ${formatDate(report.created_at)}</span>
+                        </div>
+                        ${report.content ? `<p class="report-preview">${escapeHtml(report.content)}</p>` : ''}
+                    </div>
+                `}).join('');
+                
+            } catch (err) {
+                console.error('Failed to load reports:', err);
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-exclamation-circle"></i>
+                        <h3>Error Loading Reports</h3>
+                        <p>${err.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function viewReport(id) {
+            const report = reports.find(r => r.id === id);
+            if (!report) return;
+            
+            const doctorName = report.doctor?.full_name || report.doctor?.display_name || 'Unknown';
+            document.getElementById('modal-title').textContent = report.title;
+            
+            const findings = report.assessment_data?.findings || 'No findings recorded';
+            const recommendations = Array.isArray(report.recommendations) 
+                ? report.recommendations.join(', ') 
+                : (report.recommendations || 'No recommendations');
+            
+            document.getElementById('modal-body').innerHTML = `
+                <div class="report-meta" style="margin-bottom: 1.5rem;">
+                    <span><i class="fa-solid fa-user-doctor"></i> Dr. ${escapeHtml(doctorName)}</span>
+                    <span><i class="fa-solid fa-calendar"></i> ${formatDate(report.created_at)}</span>
+                    <span class="report-type ${report.report_type}">${capitalize(report.report_type)}</span>
+                </div>
+                
+                <div class="report-section">
+                    <h4><i class="fa-solid fa-clipboard"></i> Summary</h4>
+                    <p>${escapeHtml(report.content || 'No summary provided')}</p>
+                </div>
+                
+                <div class="report-section">
+                    <h4><i class="fa-solid fa-magnifying-glass"></i> Findings & Observations</h4>
+                    <p>${escapeHtml(findings)}</p>
+                </div>
+                
+                <div class="report-section">
+                    <h4><i class="fa-solid fa-lightbulb"></i> Recommendations</h4>
+                    <p>${escapeHtml(recommendations)}</p>
+                </div>
+            `;
+            
+            document.getElementById('report-modal').classList.add('show');
+        }
+        
+        function closeModal() {
+            document.getElementById('report-modal').classList.remove('show');
+        }
+        
+        // Utilities
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+        
+        function capitalize(str) {
+            if (!str) return '';
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+        
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            return new Date(dateStr).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        }
+        
+        // Close modal on outside click
+        document.getElementById('report-modal').addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal-overlay')) {
+                closeModal();
+            }
+        });
+    </script>
+    
+    <link rel="stylesheet" href="../css/mobile-nav.css">
+</body>
+</html>

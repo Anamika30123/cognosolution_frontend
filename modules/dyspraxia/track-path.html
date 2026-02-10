@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track the Path - Dyspraxia Module | Cogno Solution</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        body { font-family: 'Lexend', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        canvas { border: 3px solid #333; border-radius: 10px; display: block; margin: 0 auto; background: white; cursor: crosshair; }
+        .back-btn { margin: 20px; }
+        .tracker { font-size: 0.9rem; margin-top: 10px; }
+    </style>
+    <!-- Supabase and Activity Tracker -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+</head>
+<body>
+    <div class="p-6">
+        <a href="index.html" class="back-btn inline-flex items-center text-white hover:text-yellow-200 transition">
+            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            Back to Dyspraxia
+        </a>
+
+        <div class="max-w-4xl mx-auto bg-white rounded-2xl p-8 shadow-2xl">
+            <h1 class="text-4xl font-bold text-indigo-600 mb-2">🌀 Track the Path</h1>
+            <p class="text-gray-600 mb-6">Trace paths on screen without going outside the lines. Great for hand-eye coordination!</p>
+
+            <!-- Game Stats -->
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-purple-600" id="pathScore">0</div>
+                    <div class="text-sm text-gray-600">Paths Completed</div>
+                </div>
+                <div class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-blue-600" id="accuracy">100%</div>
+                    <div class="text-sm text-gray-600">Accuracy</div>
+                </div>
+                <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-green-600" id="gameTimer">0.0s</div>
+                    <div class="text-sm text-gray-600">Time Elapsed</div>
+                </div>
+            </div>
+
+            <!-- Game Canvas -->
+            <canvas id="gameCanvas" width="600" height="500"></canvas>
+            <div class="tracker text-white text-center mt-2">
+                <span id="progress">Ready to start...</span>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex gap-4 justify-center mt-6">
+                <button id="startBtn" class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-8 py-3 rounded-lg font-semibold hover:shadow-lg transition transform hover:scale-105">
+                    🎮 Start Game
+                </button>
+                <button id="resetBtn" class="bg-gray-400 text-white px-8 py-3 rounded-lg font-semibold hover:bg-gray-500 transition" style="display:none;">
+                    🔄 Reset
+                </button>
+            </div>
+
+            <!-- Instructions -->
+            <div class="mt-8 bg-blue-50 rounded-lg p-6 border-l-4 border-blue-500">
+                <h3 class="font-bold text-blue-900 mb-3">📋 How to Play:</h3>
+                <ol class="text-blue-800 space-y-2 ml-4">
+                    <li>✅ Click/tap "Start Game"</li>
+                    <li>✅ A path will appear on the screen</li>
+                    <li>✅ Drag your mouse/finger along the path</li>
+                    <li>✅ Try not to go outside the lines</li>
+                    <li>✅ Complete 5 different paths for a perfect score!</li>
+                    <li>✅ Bonus: Completed paths are worth 20 points each</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const scoreDisplay = document.getElementById('pathScore');
+        const accuracyDisplay = document.getElementById('accuracy');
+        const timerDisplay = document.getElementById('gameTimer');
+        const progressDisplay = document.getElementById('progress');
+
+        let gameActive = false;
+        let score = 0;
+        let pathIndex = 0;
+        let gameStartTime = 0;
+        let userPath = [];
+        let pathComplete = false;
+        let totalDistance = 0;
+        let errorDistance = 0;
+
+        // Define paths (complex curves)
+        const paths = [
+            { name: 'Wave', points: generateWave() },
+            { name: 'Spiral', points: generateSpiral() },
+            { name: 'Loop', points: generateLoop() },
+            { name: 'Zigzag', points: generateZigzag() },
+            { name: 'S-Curve', points: generateSCurve() }
+        ];
+
+        function generateWave() {
+            const points = [];
+            for (let x = 50; x < 550; x += 5) {
+                const y = 200 + Math.sin((x - 50) / 30) * 80;
+                points.push({ x, y });
+            }
+            return points;
+        }
+
+        function generateSpiral() {
+            const points = [];
+            const centerX = 300, centerY = 250;
+            for (let angle = 0; angle < Math.PI * 8; angle += 0.1) {
+                const radius = 20 + angle * 15;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                points.push({ x, y });
+            }
+            return points;
+        }
+
+        function generateLoop() {
+            const points = [];
+            for (let angle = 0; angle < Math.PI * 2; angle += 0.05) {
+                const x = 300 + Math.cos(angle) * 100;
+                const y = 250 + Math.sin(angle) * 80;
+                points.push({ x, y });
+            }
+            return points;
+        }
+
+        function generateZigzag() {
+            const points = [];
+            let x = 50, y = 250;
+            while (x < 550) {
+                points.push({ x, y });
+                y = y === 250 ? 150 : 250;
+                x += 20;
+            }
+            return points;
+        }
+
+        function generateSCurve() {
+            const points = [];
+            for (let x = 50; x < 550; x += 5) {
+                const normalizedX = (x - 50) / 500;
+                let y = 200;
+                if (normalizedX < 0.5) {
+                    y = 200 + Math.sin(normalizedX * Math.PI) * 80;
+                } else {
+                    const normalizedX2 = (normalizedX - 0.5) * 2;
+                    y = 200 + Math.sin(normalizedX2 * Math.PI) * -80;
+                }
+                points.push({ x, y });
+            }
+            return points;
+        }
+
+        function drawPath() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw the target path
+            const currentPath = paths[pathIndex].points;
+            ctx.strokeStyle = '#4CAF50';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(currentPath[0].x, currentPath[0].y);
+            for (let i = 1; i < currentPath.length; i++) {
+                ctx.lineTo(currentPath[i].x, currentPath[i].y);
+            }
+            ctx.stroke();
+
+            // Draw user's path
+            if (userPath.length > 0) {
+                ctx.strokeStyle = '#2196F3';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(userPath[0].x, userPath[0].y);
+                for (let i = 1; i < userPath.length; i++) {
+                    ctx.lineTo(userPath[i].x, userPath[i].y);
+                }
+                ctx.stroke();
+            }
+
+            // Draw start point
+            ctx.fillStyle = '#4CAF50';
+            ctx.beginPath();
+            ctx.arc(currentPath[0].x, currentPath[0].y, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw end point
+            ctx.fillStyle = '#FF9800';
+            ctx.beginPath();
+            ctx.arc(currentPath[currentPath.length - 1].x, currentPath[currentPath.length - 1].y, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Instructions
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 14px Lexend';
+            ctx.fillText(`Path ${pathIndex + 1}: ${paths[pathIndex].name}`, 20, 30);
+            ctx.fillText('Green = Target, Blue = Your Trace, Orange = Finish', 20, 50);
+        }
+
+        canvas.addEventListener('mousedown', startTracing);
+        canvas.addEventListener('mousemove', trace);
+        canvas.addEventListener('mouseup', endTracing);
+        canvas.addEventListener('touchstart', startTracing);
+        canvas.addEventListener('touchmove', trace);
+        canvas.addEventListener('touchend', endTracing);
+
+        let isTracing = false;
+
+        function startTracing(e) {
+            if (!gameActive || pathComplete) return;
+            isTracing = true;
+            userPath = [];
+            const pos = getMousePos(e);
+            userPath.push(pos);
+        }
+
+        function trace(e) {
+            if (!isTracing || !gameActive) return;
+            const pos = getMousePos(e);
+            userPath.push(pos);
+            checkAccuracy();
+            drawPath();
+        }
+
+        function endTracing(e) {
+            if (!gameActive) return;
+            isTracing = false;
+            
+            // Check if path is mostly complete
+            if (userPath.length > 20) {
+                pathComplete = true;
+                score += 20;
+                scoreDisplay.textContent = score;
+                progressDisplay.textContent = `✅ Path Complete! Press next or finish.`;
+                
+                // Auto-advance after 2 seconds
+                setTimeout(() => {
+                    if (pathIndex < 4) {
+                        pathIndex++;
+                        pathComplete = false;
+                        userPath = [];
+                        drawPath();
+                        progressDisplay.textContent = `Path ${pathIndex + 1} - ${paths[pathIndex].name}`;
+                    } else {
+                        endGame();
+                    }
+                }, 2000);
+            }
+        }
+
+        function getMousePos(e) {
+            let x, y;
+            if (e.touches) {
+                x = e.touches[0].clientX - canvas.getBoundingClientRect().left;
+                y = e.touches[0].clientY - canvas.getBoundingClientRect().top;
+            } else {
+                x = e.clientX - canvas.getBoundingClientRect().left;
+                y = e.clientY - canvas.getBoundingClientRect().top;
+            }
+            return { x, y };
+        }
+
+        function checkAccuracy() {
+            const currentPath = paths[pathIndex].points;
+            if (userPath.length === 0) return;
+
+            const lastPoint = userPath[userPath.length - 1];
+            let minDist = Infinity;
+
+            for (let point of currentPath) {
+                const dist = Math.sqrt(
+                    Math.pow(lastPoint.x - point.x, 2) + 
+                    Math.pow(lastPoint.y - point.y, 2)
+                );
+                minDist = Math.min(minDist, dist);
+            }
+
+            // If point is outside the path area, count as error
+            if (minDist > 30) {
+                errorDistance += minDist;
+            }
+            totalDistance += 1;
+
+            const accuracy = Math.max(0, 100 - (errorDistance / totalDistance) * 5);
+            accuracyDisplay.textContent = Math.round(accuracy) + '%';
+        }
+
+        function endGame() {
+            gameActive = false;
+            const gameDuration = Math.floor((Date.now() - gameStartTime) / 1000);
+            const accuracyValue = parseInt(accuracyDisplay.textContent);
+            const finalScore = Math.round((score / 100) * accuracyValue);
+            
+            CognoTracker.saveActivity({
+                moduleId: 'dyspraxia',
+                activityId: 'track-path',
+                score: finalScore,
+                maxScore: 100,
+                duration: gameDuration,
+                metadata: { pathsCompleted: 5, accuracy: accuracyDisplay.textContent, rawScore: score }
+            });
+            
+            alert(`🎮 Game Complete!\n\nTotal Score: ${score}\nAccuracy: ${accuracyDisplay.textContent}\n\nExcellent hand-eye coordination!`);
+        }
+
+        startBtn.addEventListener('click', () => {
+            gameActive = true;
+            score = 0;
+            pathIndex = 0;
+            userPath = [];
+            totalDistance = 0;
+            errorDistance = 0;
+            pathComplete = false;
+            gameStartTime = Date.now();
+            scoreDisplay.textContent = '0';
+            accuracyDisplay.textContent = '100%';
+            progressDisplay.textContent = `Path 1: ${paths[0].name}`;
+            startBtn.style.display = 'none';
+            resetBtn.style.display = 'inline-block';
+            drawPath();
+
+            // Timer
+            const timerInterval = setInterval(() => {
+                if (gameActive) {
+                    const elapsed = ((Date.now() - gameStartTime) / 1000).toFixed(1);
+                    timerDisplay.textContent = elapsed + 's';
+                } else {
+                    clearInterval(timerInterval);
+                }
+            }, 100);
+        });
+
+        resetBtn.addEventListener('click', () => {
+            location.reload();
+        });
+
+        // Initial draw
+        drawPath();
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

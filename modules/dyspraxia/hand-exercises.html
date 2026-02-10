@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hand Exercises - Dyspraxia Module | Cogno Solution</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        body { font-family: 'Lexend', sans-serif; }
+        .hand-emoji {
+            font-size: 5rem;
+            transition: transform 0.5s ease-out;
+        }
+        @keyframes squeeze {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.9); }
+        }
+        @keyframes spread {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        @keyframes wave {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-20deg); }
+            75% { transform: rotate(20deg); }
+        }
+        @keyframes pinch {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.85); }
+        }
+        .squeeze { animation: squeeze 2s ease-in-out infinite; }
+        .spread { animation: spread 2s ease-in-out infinite; }
+        .wave { animation: wave 1s ease-in-out infinite; }
+        .pinch { animation: pinch 1.5s ease-in-out infinite; }
+        
+        .exercise-step {
+            transition: all 0.3s;
+        }
+        .exercise-step.active {
+            background: linear-gradient(135deg, #06b6d4 0%, #14b8a6 100%);
+            color: white;
+            transform: scale(1.02);
+        }
+        .exercise-step.completed {
+            background: #d1fae5;
+            border-color: #10b981;
+        }
+        
+        .rep-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+        .rep-indicator.done {
+            background: #10b981;
+        }
+        .rep-indicator.current {
+            background: #06b6d4;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-cyan-50 via-white to-purple-50 min-h-screen">
+    <!-- Sidebar -->
+    <aside class="fixed left-0 top-0 h-full w-64 bg-white shadow-xl z-50 transform transition-transform lg:translate-x-0 -translate-x-full" id="sidebar">
+        <div class="p-6 border-b border-gray-100">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-purple-500 rounded-xl flex items-center justify-center">
+                    <span class="text-white font-bold text-lg">C</span>
+                </div>
+                <span class="text-xl font-bold text-gray-800">Cogno</span>
+            </div>
+        </div>
+        
+        <nav class="p-4 space-y-2">
+            <a href="../../dashboard/index.html" class="flex items-center space-x-3 px-4 py-3 rounded-xl text-gray-600 hover:bg-cyan-50 hover:text-cyan-600 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="index.html" class="flex items-center space-x-3 px-4 py-3 rounded-xl bg-cyan-100 text-cyan-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/></svg>
+                <span>Dyspraxia Module</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="lg:ml-64 p-6">
+        <!-- Mobile Header -->
+        <div class="lg:hidden flex items-center justify-between mb-6">
+            <button onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')" class="p-2 rounded-lg bg-white shadow">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <span class="font-semibold text-gray-800">Hand Exercises</span>
+            <div class="w-10"></div>
+        </div>
+
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+            <div>
+                <div class="flex items-center space-x-3 mb-2">
+                    <a href="index.html" class="text-cyan-600 hover:text-cyan-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    </a>
+                    <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Hand Exercises</h1>
+                </div>
+                <p class="text-gray-600">Strengthen fine motor skills with guided hand exercises</p>
+            </div>
+        </div>
+
+        <!-- Progress Overview -->
+        <div class="grid grid-cols-4 gap-4 mb-8">
+            <div class="bg-white rounded-xl p-4 shadow-sm text-center">
+                <div class="text-2xl font-bold text-cyan-600" id="exerciseNum">0/5</div>
+                <div class="text-xs text-gray-500">Exercises</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm text-center">
+                <div class="text-2xl font-bold text-purple-600" id="repCount">0</div>
+                <div class="text-xs text-gray-500">Total Reps</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm text-center">
+                <div class="text-2xl font-bold text-green-600" id="sessionTime">0:00</div>
+                <div class="text-xs text-gray-500">Time</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm text-center">
+                <div class="text-2xl font-bold text-orange-600" id="dayStreak">0</div>
+                <div class="text-xs text-gray-500">Day Streak</div>
+            </div>
+        </div>
+
+        <!-- Exercise Routine -->
+        <div class="bg-white rounded-2xl shadow-lg overflow-hidden mb-8">
+            <!-- Routine Header -->
+            <div class="bg-gradient-to-r from-cyan-500 to-purple-500 p-6 text-white">
+                <h2 class="text-xl font-bold">Daily Hand Exercise Routine</h2>
+                <p class="text-cyan-100 text-sm">5 exercises · About 10 minutes</p>
+            </div>
+
+            <!-- Exercise List -->
+            <div class="p-6 space-y-4" id="exerciseList">
+                <!-- Exercise 1: Finger Squeeze -->
+                <div class="exercise-step border-2 border-gray-200 rounded-xl p-4 cursor-pointer" data-exercise="0" onclick="selectExercise(0)">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="text-4xl">✊</div>
+                            <div>
+                                <h3 class="font-semibold">Finger Squeeze</h3>
+                                <p class="text-sm text-gray-500">Squeeze and release, strengthen grip</p>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-400">10 reps</div>
+                    </div>
+                </div>
+
+                <!-- Exercise 2: Finger Spread -->
+                <div class="exercise-step border-2 border-gray-200 rounded-xl p-4 cursor-pointer" data-exercise="1" onclick="selectExercise(1)">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="text-4xl">🖐️</div>
+                            <div>
+                                <h3 class="font-semibold">Finger Spread</h3>
+                                <p class="text-sm text-gray-500">Spread fingers wide, then relax</p>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-400">10 reps</div>
+                    </div>
+                </div>
+
+                <!-- Exercise 3: Thumb Touch -->
+                <div class="exercise-step border-2 border-gray-200 rounded-xl p-4 cursor-pointer" data-exercise="2" onclick="selectExercise(2)">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="text-4xl">🤏</div>
+                            <div>
+                                <h3 class="font-semibold">Thumb to Fingers</h3>
+                                <p class="text-sm text-gray-500">Touch thumb to each fingertip</p>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-400">5 cycles</div>
+                    </div>
+                </div>
+
+                <!-- Exercise 4: Wrist Circles -->
+                <div class="exercise-step border-2 border-gray-200 rounded-xl p-4 cursor-pointer" data-exercise="3" onclick="selectExercise(3)">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="text-4xl">👋</div>
+                            <div>
+                                <h3 class="font-semibold">Wrist Circles</h3>
+                                <p class="text-sm text-gray-500">Rotate wrists in circles</p>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-400">10 each way</div>
+                    </div>
+                </div>
+
+                <!-- Exercise 5: Piano Fingers -->
+                <div class="exercise-step border-2 border-gray-200 rounded-xl p-4 cursor-pointer" data-exercise="4" onclick="selectExercise(4)">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="text-4xl">🎹</div>
+                            <div>
+                                <h3 class="font-semibold">Piano Fingers</h3>
+                                <p class="text-sm text-gray-500">Tap fingers like playing piano</p>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-400">20 seconds</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Exercise View -->
+        <div id="activeExercise" class="bg-white rounded-2xl shadow-lg overflow-hidden hidden">
+            <div class="p-8">
+                <!-- Exercise Header -->
+                <div class="text-center mb-8">
+                    <div class="hand-emoji mb-4" id="exerciseEmoji">✊</div>
+                    <h2 class="text-2xl font-bold text-gray-800" id="exerciseTitle">Finger Squeeze</h2>
+                    <p class="text-gray-600" id="exerciseDesc">Make a fist, squeeze tight, then release</p>
+                </div>
+
+                <!-- Rep Counter -->
+                <div class="flex justify-center gap-2 mb-8" id="repIndicators">
+                    <!-- Filled dynamically -->
+                </div>
+
+                <!-- Instructions -->
+                <div class="bg-cyan-50 rounded-xl p-6 mb-8">
+                    <h3 class="font-semibold text-cyan-800 mb-3">How to do it:</h3>
+                    <ol class="space-y-2 text-cyan-700" id="exerciseInstructions">
+                        <li>1. Hold your hand open with fingers spread</li>
+                        <li>2. Slowly curl your fingers into a fist</li>
+                        <li>3. Squeeze tightly for 3 seconds</li>
+                        <li>4. Release and spread fingers wide</li>
+                    </ol>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex justify-center gap-4">
+                    <button onclick="countRep()" class="px-8 py-4 bg-gradient-to-r from-cyan-500 to-teal-500 text-white rounded-xl font-semibold text-lg hover:from-cyan-600 hover:to-teal-600 transition-all shadow-lg">
+                        Count Rep ✓
+                    </button>
+                    <button onclick="skipExercise()" class="px-6 py-4 bg-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-300 transition-all">
+                        Skip
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completion -->
+        <div id="completionView" class="bg-white rounded-2xl shadow-lg p-8 text-center hidden">
+            <div class="text-6xl mb-4">🎉</div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Routine Complete!</h2>
+            <p class="text-gray-600 mb-6">Great job exercising your hands today!</p>
+            <div class="grid grid-cols-3 gap-4 max-w-md mx-auto mb-8">
+                <div class="bg-cyan-50 rounded-xl p-4">
+                    <div class="text-2xl font-bold text-cyan-600">5</div>
+                    <div class="text-xs text-gray-500">Exercises</div>
+                </div>
+                <div class="bg-purple-50 rounded-xl p-4">
+                    <div class="text-2xl font-bold text-purple-600" id="finalReps">0</div>
+                    <div class="text-xs text-gray-500">Total Reps</div>
+                </div>
+                <div class="bg-green-50 rounded-xl p-4">
+                    <div class="text-2xl font-bold text-green-600" id="finalTime">0:00</div>
+                    <div class="text-xs text-gray-500">Time</div>
+                </div>
+            </div>
+            <button onclick="restartRoutine()" class="px-8 py-4 bg-gradient-to-r from-cyan-500 to-purple-500 text-white rounded-xl font-semibold">
+                Do Another Round
+            </button>
+        </div>
+
+        <!-- Tips -->
+        <div class="bg-gradient-to-r from-purple-100 to-cyan-100 rounded-2xl p-6 mt-8">
+            <h3 class="font-semibold text-purple-800 mb-4">💡 Tips for Better Results</h3>
+            <div class="grid md:grid-cols-2 gap-4 text-sm text-purple-700">
+                <div class="flex items-start gap-2">
+                    <span>🎯</span>
+                    <span>Do these exercises daily for best results</span>
+                </div>
+                <div class="flex items-start gap-2">
+                    <span>⏰</span>
+                    <span>Take breaks if your hands feel tired</span>
+                </div>
+                <div class="flex items-start gap-2">
+                    <span>🧘</span>
+                    <span>Move slowly and deliberately</span>
+                </div>
+                <div class="flex items-start gap-2">
+                    <span>💪</span>
+                    <span>Gradually increase reps as you get stronger</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const exerciseData = [
+            {
+                emoji: '✊',
+                title: 'Finger Squeeze',
+                desc: 'Make a fist, squeeze tight, then release',
+                reps: 10,
+                animation: 'squeeze',
+                instructions: [
+                    'Hold your hand open with fingers spread',
+                    'Slowly curl your fingers into a fist',
+                    'Squeeze tightly for 3 seconds',
+                    'Release and spread fingers wide'
+                ]
+            },
+            {
+                emoji: '🖐️',
+                title: 'Finger Spread',
+                desc: 'Spread fingers as wide as possible, then relax',
+                reps: 10,
+                animation: 'spread',
+                instructions: [
+                    'Start with your hand relaxed',
+                    'Spread all fingers as wide as you can',
+                    'Hold for 3 seconds',
+                    'Relax and repeat'
+                ]
+            },
+            {
+                emoji: '🤏',
+                title: 'Thumb to Fingers',
+                desc: 'Touch your thumb to each fingertip',
+                reps: 5,
+                animation: 'pinch',
+                instructions: [
+                    'Hold your hand up, palm facing you',
+                    'Touch your thumb to your index finger tip',
+                    'Then touch middle, ring, and pinky',
+                    'Go back the other way - that\'s one cycle!'
+                ]
+            },
+            {
+                emoji: '👋',
+                title: 'Wrist Circles',
+                desc: 'Rotate your wrists in smooth circles',
+                reps: 10,
+                animation: 'wave',
+                instructions: [
+                    'Hold your arms out with hands relaxed',
+                    'Rotate your wrists in circles clockwise',
+                    'Do 10 circles, then switch direction',
+                    'Keep the movement smooth and controlled'
+                ]
+            },
+            {
+                emoji: '🎹',
+                title: 'Piano Fingers',
+                desc: 'Tap your fingers like playing piano keys',
+                reps: 20,
+                animation: '',
+                instructions: [
+                    'Place your hands flat on a table',
+                    'Lift and tap each finger one at a time',
+                    'Go from thumb to pinky, then back',
+                    'Try to keep a steady rhythm'
+                ]
+            }
+        ];
+
+        let currentExerciseIndex = -1;
+        let currentReps = 0;
+        let totalReps = 0;
+        let completedExercises = [];
+        let sessionStartTime = null;
+        let timerInterval = null;
+
+        function init() {
+            loadStreak();
+        }
+
+        function selectExercise(index) {
+            if (completedExercises.includes(index)) return;
+            
+            currentExerciseIndex = index;
+            currentReps = 0;
+            
+            const exercise = exerciseData[index];
+            
+            // Update UI
+            document.getElementById('exerciseEmoji').textContent = exercise.emoji;
+            document.getElementById('exerciseEmoji').className = `hand-emoji mb-4 ${exercise.animation}`;
+            document.getElementById('exerciseTitle').textContent = exercise.title;
+            document.getElementById('exerciseDesc').textContent = exercise.desc;
+            
+            // Update instructions
+            const instructionsList = document.getElementById('exerciseInstructions');
+            instructionsList.innerHTML = exercise.instructions.map((inst, i) => 
+                `<li>${i + 1}. ${inst}</li>`
+            ).join('');
+            
+            // Create rep indicators
+            const repContainer = document.getElementById('repIndicators');
+            repContainer.innerHTML = '';
+            for (let i = 0; i < exercise.reps; i++) {
+                const indicator = document.createElement('div');
+                indicator.className = `rep-indicator ${i === 0 ? 'current' : ''} bg-gray-200`;
+                repContainer.appendChild(indicator);
+            }
+            
+            // Highlight current exercise
+            document.querySelectorAll('.exercise-step').forEach((step, i) => {
+                step.classList.remove('active');
+                if (i === index) step.classList.add('active');
+            });
+            
+            // Show active exercise view
+            document.getElementById('activeExercise').classList.remove('hidden');
+            
+            // Start timer if not started
+            if (!sessionStartTime) {
+                sessionStartTime = Date.now();
+                timerInterval = setInterval(updateSessionTime, 1000);
+            }
+        }
+
+        function countRep() {
+            const exercise = exerciseData[currentExerciseIndex];
+            const indicators = document.querySelectorAll('#repIndicators .rep-indicator');
+            
+            if (currentReps < exercise.reps) {
+                indicators[currentReps].classList.remove('current', 'bg-gray-200');
+                indicators[currentReps].classList.add('done');
+                
+                currentReps++;
+                totalReps++;
+                
+                document.getElementById('repCount').textContent = totalReps;
+                
+                if (currentReps < exercise.reps) {
+                    indicators[currentReps].classList.add('current');
+                }
+                
+                // Check if exercise complete
+                if (currentReps >= exercise.reps) {
+                    completeExercise();
+                }
+            }
+        }
+
+        function completeExercise() {
+            completedExercises.push(currentExerciseIndex);
+            
+            // Mark as completed in list
+            document.querySelectorAll('.exercise-step')[currentExerciseIndex].classList.remove('active');
+            document.querySelectorAll('.exercise-step')[currentExerciseIndex].classList.add('completed');
+            
+            document.getElementById('exerciseNum').textContent = `${completedExercises.length}/5`;
+            
+            // Check if all done
+            if (completedExercises.length >= 5) {
+                finishRoutine();
+            } else {
+                // Auto-advance to next
+                setTimeout(() => {
+                    const nextIndex = exerciseData.findIndex((_, i) => !completedExercises.includes(i));
+                    if (nextIndex >= 0) {
+                        selectExercise(nextIndex);
+                    }
+                }, 1000);
+            }
+        }
+
+        function skipExercise() {
+            currentReps = exerciseData[currentExerciseIndex].reps;
+            completeExercise();
+        }
+
+        async function finishRoutine() {
+            clearInterval(timerInterval);
+            
+            document.getElementById('activeExercise').classList.add('hidden');
+            document.getElementById('completionView').classList.remove('hidden');
+            document.getElementById('finalReps').textContent = totalReps;
+            document.getElementById('finalTime').textContent = document.getElementById('sessionTime').textContent;
+            
+            // Save streak
+            saveStreak();
+            
+            // Save activity to CognoTracker
+            const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
+            try {
+                await CognoTracker?.saveActivity({
+                    moduleId: 'dyspraxia',
+                    activityId: 'hand-exercises',
+                    score: completedExercises.length,
+                    maxScore: 5,
+                    duration: elapsed,
+                    metadata: { totalReps, exercisesCompleted: completedExercises.length }
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function restartRoutine() {
+            currentExerciseIndex = -1;
+            currentReps = 0;
+            totalReps = 0;
+            completedExercises = [];
+            sessionStartTime = null;
+            
+            document.getElementById('exerciseNum').textContent = '0/5';
+            document.getElementById('repCount').textContent = '0';
+            document.getElementById('sessionTime').textContent = '0:00';
+            
+            document.querySelectorAll('.exercise-step').forEach(step => {
+                step.classList.remove('active', 'completed');
+            });
+            
+            document.getElementById('completionView').classList.add('hidden');
+            document.getElementById('activeExercise').classList.add('hidden');
+        }
+
+        function updateSessionTime() {
+            if (!sessionStartTime) return;
+            
+            const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
+            const mins = Math.floor(elapsed / 60);
+            const secs = elapsed % 60;
+            document.getElementById('sessionTime').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function loadStreak() {
+            const lastPractice = localStorage.getItem('cogno_hand_last');
+            const streak = parseInt(localStorage.getItem('cogno_hand_streak') || '0');
+            
+            const today = new Date().toDateString();
+            const yesterday = new Date(Date.now() - 86400000).toDateString();
+            
+            if (lastPractice === today || lastPractice === yesterday) {
+                document.getElementById('dayStreak').textContent = streak;
+            } else {
+                document.getElementById('dayStreak').textContent = '0';
+            }
+        }
+
+        function saveStreak() {
+            const today = new Date().toDateString();
+            const lastPractice = localStorage.getItem('cogno_hand_last');
+            let streak = parseInt(localStorage.getItem('cogno_hand_streak') || '0');
+            
+            if (lastPractice !== today) {
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+                if (lastPractice === yesterday) {
+                    streak++;
+                } else {
+                    streak = 1;
+                }
+                localStorage.setItem('cogno_hand_streak', streak);
+                localStorage.setItem('cogno_hand_last', today);
+                document.getElementById('dayStreak').textContent = streak;
+            }
+        }
+
+        // Initialize
+        init();
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Drag Targets - Test hand-eye coordination with drag and drop">
+    <title>Drag Targets - Cogno Solution</title>
+    
+    <link rel="icon" href="../../assets/images/icons/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/responsive.css">
+    <link rel="stylesheet" href="../../css/components.css">
+    <link rel="stylesheet" href="../../css/dark-mode.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        .activity-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 40px;
+            background: var(--color-background);
+        }
+        
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        .activity-header h1 {
+            font-size: 2.5rem;
+            color: var(--color-dyspraxia);
+            margin: 0;
+        }
+        
+        .button-control {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #6b7280;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .game-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+        }
+        
+        .game-area {
+            background: var(--color-surface);
+            border-radius: 16px;
+            padding: 40px;
+            border: 3px solid var(--color-dyspraxia);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        .title {
+            font-size: 1.5rem;
+            color: var(--color-text-secondary);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .game-canvas {
+            width: 100%;
+            height: 300px;
+            background: white;
+            border: 2px solid var(--color-dyspraxia);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            margin: 30px 0;
+        }
+        
+        .draggable-item {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--color-dyspraxia), #f59e0b);
+            border-radius: 8px;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.5rem;
+            user-select: none;
+            transition: box-shadow 0.2s ease;
+        }
+        
+        .draggable-item:hover {
+            box-shadow: 0 5px 20px rgba(139, 92, 246, 0.3);
+        }
+        
+        .draggable-item.dragging {
+            opacity: 0.8;
+            cursor: grabbing;
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.5);
+        }
+        
+        .target-zone {
+            position: absolute;
+            border: 3px dashed var(--color-border);
+            border-radius: 8px;
+            background: rgba(139, 92, 246, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .target-zone.filled {
+            background: rgba(139, 92, 246, 0.2);
+            border-color: var(--color-dyspraxia);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-label {
+            color: var(--color-text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .stat-value {
+            color: var(--color-dyspraxia);
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .start-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: var(--color-dyspraxia);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="activity-container">
+        <div class="activity-header">
+            <h1><i class="fa-solid fa-arrows-move"></i> Drag Targets</h1>
+            <button class="button-control" id="backBtn">
+                <i class="fa-solid fa-arrow-left"></i> Back
+            </button>
+        </div>
+        
+        <div class="game-content">
+            <div class="game-area">
+                <div class="title">Drag items into the target zones</div>
+                
+                <div class="game-canvas" id="gameCanvas">
+                    <div class="draggable-item" draggable="true" style="left: 20px; top: 20px;">1</div>
+                    <div class="draggable-item" draggable="true" style="left: 100px; top: 30px;">2</div>
+                    <div class="draggable-item" draggable="true" style="left: 180px; top: 25px;">3</div>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-label">Matches</div>
+                        <div class="stat-value" id="matches">0/3</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Time</div>
+                        <div class="stat-value" id="timer">0s</div>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="start-btn" id="startBtn">Start</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../js/notifications.js"></script>
+    <script>
+        const gameCanvas = document.getElementById('gameCanvas');
+        const matchesDisplay = document.getElementById('matches');
+        const timerDisplay = document.getElementById('timer');
+        const startBtn = document.getElementById('startBtn');
+        const backBtn = document.getElementById('backBtn');
+        
+        let matches = 0;
+        let timeElapsed = 0;
+        let gameActive = false;
+        let timerInterval = null;
+        
+        // Create target zones
+        const targets = [
+            { x: 30, y: 150, width: 80, height: 80, id: 1 },
+            { x: 220, y: 150, width: 80, height: 80, id: 2 },
+            { x: 410, y: 150, width: 80, height: 80, id: 3 }
+        ];
+        
+        targets.forEach(target => {
+            const zone = document.createElement('div');
+            zone.className = 'target-zone';
+            zone.style.left = target.x + 'px';
+            zone.style.top = target.y + 'px';
+            zone.style.width = target.width + 'px';
+            zone.style.height = target.height + 'px';
+            zone.dataset.targetId = target.id;
+            zone.textContent = 'Zone ' + target.id;
+            gameCanvas.appendChild(zone);
+        });
+        
+        let draggedElement = null;
+        
+        document.addEventListener('dragstart', (e) => {
+            if (e.target.classList.contains('draggable-item') && gameActive) {
+                draggedElement = e.target;
+                e.target.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            }
+        });
+        
+        document.addEventListener('dragend', (e) => {
+            if (e.target.classList.contains('draggable-item')) {
+                e.target.classList.remove('dragging');
+            }
+        });
+        
+        gameCanvas.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        });
+        
+        gameCanvas.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (!draggedElement || !gameActive) return;
+            
+            const rect = gameCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            draggedElement.style.left = x + 'px';
+            draggedElement.style.top = y + 'px';
+            
+            // Check if in target zone
+            const targetId = draggedElement.dataset.targetId;
+            if (!targetId) {
+                targets.forEach(target => {
+                    if (x >= target.x && x <= target.x + target.width &&
+                        y >= target.y && y <= target.y + target.height) {
+                        draggedElement.dataset.targetId = target.id;
+                        draggedElement.style.position = 'absolute';
+                        const zone = document.querySelector(`[data-target-id="${target.id}"]`);
+                        zone.classList.add('filled');
+                        matches++;
+                        matchesDisplay.textContent = matches + '/3';
+                        
+                        if (matches === 3) {
+                            gameActive = false;
+                            clearInterval(timerInterval);
+                            CognoNotifications?.toast?.success(`Perfect! Time: ${timeElapsed}s`);
+                            startBtn.disabled = false;
+                            
+                            // Save activity to CognoTracker
+                            CognoTracker?.saveActivity({
+                                moduleId: 'dyspraxia',
+                                activityId: 'drag-targets',
+                                score: 3,
+                                maxScore: 3,
+                                duration: timeElapsed,
+                                metadata: { matches: 3, timeElapsed }
+                            }).catch(console.error);
+                        } else {
+                            CognoNotifications?.toast?.success('Match! ' + matches + '/3');
+                        }
+                    }
+                });
+            }
+        });
+        
+        startBtn.addEventListener('click', () => {
+            matches = 0;
+            timeElapsed = 0;
+            gameActive = true;
+            startBtn.disabled = true;
+            matchesDisplay.textContent = '0/3';
+            timerDisplay.textContent = '0s';
+            
+            document.querySelectorAll('.target-zone').forEach(z => z.classList.remove('filled'));
+            document.querySelectorAll('.draggable-item').forEach(item => {
+                delete item.dataset.targetId;
+            });
+            
+            CognoNotifications?.toast?.info('Drag the items into the zones!');
+            
+            timerInterval = setInterval(() => {
+                timeElapsed++;
+                timerDisplay.textContent = timeElapsed + 's';
+            }, 1000);
+        });
+        
+        backBtn.addEventListener('click', () => window.history.back());
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

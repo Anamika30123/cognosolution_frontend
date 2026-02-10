@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Mirror Moves - Copy the movement patterns">
+    <title>Mirror Moves - Cogno Solution</title>
+    
+    <link rel="icon" href="../../assets/images/icons/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/responsive.css">
+    <link rel="stylesheet" href="../../css/components.css">
+    <link rel="stylesheet" href="../../css/dark-mode.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        .activity-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 40px;
+            background: var(--color-background);
+        }
+        
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        .activity-header h1 {
+            font-size: 2.5rem;
+            color: var(--color-dyspraxia);
+            margin: 0;
+        }
+        
+        .button-control {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #6b7280;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .game-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+        }
+        
+        .game-area {
+            background: var(--color-surface);
+            border-radius: 16px;
+            padding: 40px;
+            border: 3px solid var(--color-dyspraxia);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        .title {
+            font-size: 1.5rem;
+            color: var(--color-text-secondary);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .section {
+            background: rgba(139, 92, 246, 0.05);
+            border: 2px solid var(--color-border);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .section-title {
+            color: var(--color-text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .move-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .move-btn {
+            padding: 12px;
+            border: 2px solid var(--color-dyspraxia);
+            border-radius: 8px;
+            background: white;
+            color: var(--color-dyspraxia);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .move-btn:hover {
+            background: var(--color-dyspraxia);
+            color: white;
+        }
+        
+        .move-display {
+            font-size: 2rem;
+            color: var(--color-dyspraxia);
+            font-weight: 700;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .feedback {
+            text-align: center;
+            color: var(--color-text-secondary);
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(139, 92, 246, 0.05);
+            border-radius: 8px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .start-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: var(--color-dyspraxia);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="activity-container">
+        <div class="activity-header">
+            <h1><i class="fa-solid fa-users"></i> Mirror Moves</h1>
+            <button class="button-control" id="backBtn">
+                <i class="fa-solid fa-arrow-left"></i> Back
+            </button>
+        </div>
+        
+        <div class="game-content">
+            <div class="game-area">
+                <div class="title">Copy the moves shown on the left</div>
+                
+                <div class="grid-container">
+                    <div class="section">
+                        <div class="section-title">Model (Watch)</div>
+                        <div class="move-display" id="modelDisplay">👆</div>
+                    </div>
+                    <div class="section">
+                        <div class="section-title">You (Copy)</div>
+                        <div class="move-display" id="playerDisplay">—</div>
+                    </div>
+                </div>
+                
+                <div class="feedback" id="feedback">Click "Start" to begin</div>
+                
+                <div class="section" style="grid-column: 1/-1;">
+                    <div class="section-title">Your Moves</div>
+                    <div class="move-buttons">
+                        <button class="move-btn" data-move="👆">UP</button>
+                        <button class="move-btn" data-move="👇">DOWN</button>
+                        <button class="move-btn" data-move="👈">LEFT</button>
+                        <button class="move-btn" data-move="👉">RIGHT</button>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="start-btn" id="startBtn">Start Game</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../js/notifications.js"></script>
+    <script>
+        const modelDisplay = document.getElementById('modelDisplay');
+        const playerDisplay = document.getElementById('playerDisplay');
+        const feedback = document.getElementById('feedback');
+        const moveButtons = document.querySelectorAll('.move-btn');
+        const startBtn = document.getElementById('startBtn');
+        const backBtn = document.getElementById('backBtn');
+        
+        const moves = ['👆', '👇', '👈', '👉'];
+        let currentMove = '';
+        let playerMove = '';
+        let gameActive = false;
+        let score = 0;
+        let round = 0;
+        let gameStartTime = 0;
+        
+        moveButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!gameActive) return;
+                playerMove = btn.dataset.move;
+                playerDisplay.textContent = playerMove;
+                checkMove();
+            });
+        });
+        
+        function checkMove() {
+            if (playerMove === currentMove) {
+                score++;
+                CognoNotifications?.toast?.success('Correct!');
+                feedback.textContent = `Correct! Score: ${score}`;
+                setTimeout(nextMove, 1000);
+            } else {
+                CognoNotifications?.toast?.error('Try again!');
+                feedback.textContent = 'Wrong move. Try again!';
+                playerMove = '';
+                playerDisplay.textContent = '—';
+            }
+        }
+        
+        function nextMove() {
+            round++;
+            if (round < 5) {
+                currentMove = moves[Math.floor(Math.random() * moves.length)];
+                modelDisplay.textContent = currentMove;
+                playerMove = '';
+                playerDisplay.textContent = '—';
+                feedback.textContent = `Round ${round}/5 - Copy the move!`;
+            } else {
+                gameActive = false;
+                const gameDuration = Math.floor((Date.now() - gameStartTime) / 1000);
+                (async () => {
+                    try {
+                        await CognoTracker.saveActivity({
+                            moduleId: 'dyspraxia',
+                            activityId: 'mirror-moves',
+                            score: score,
+                            maxScore: 5,
+                            duration: gameDuration,
+                            metadata: { correctMoves: score, totalMoves: 5 }
+                        });
+                    } catch (e) { console.error('Failed to save activity:', e); }
+                })();
+                CognoNotifications?.toast?.success(`Perfect! Final Score: ${score}/5`);
+                feedback.textContent = `Game Complete! Score: ${score}/5`;
+                startBtn.disabled = false;
+            }
+        }
+        
+        startBtn.addEventListener('click', () => {
+            gameActive = true;
+            score = 0;
+            round = 0;
+            gameStartTime = Date.now();
+            startBtn.disabled = true;
+            playerMove = '';
+            playerDisplay.textContent = '—';
+            nextMove();
+        });
+        
+        backBtn.addEventListener('click', () => window.history.back());
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

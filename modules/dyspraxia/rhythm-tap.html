@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Rhythm Tap - Tap to the rhythm">
+    <title>Rhythm Tap - Cogno Solution</title>
+    
+    <link rel="icon" href="../../assets/images/icons/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/responsive.css">
+    <link class="css/components.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/dark-mode.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        .activity-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 40px;
+            background: var(--color-background);
+        }
+        
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        .activity-header h1 {
+            font-size: 2.5rem;
+            color: var(--color-dyspraxia);
+            margin: 0;
+        }
+        
+        .button-control {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #6b7280;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .game-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+        }
+        
+        .game-area {
+            background: var(--color-surface);
+            border-radius: 16px;
+            padding: 40px;
+            border: 3px solid var(--color-dyspraxia);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        .title {
+            font-size: 1.5rem;
+            color: var(--color-text-secondary);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .instruction {
+            text-align: center;
+            color: var(--color-text-secondary);
+            margin-bottom: 30px;
+            padding: 15px;
+            background: rgba(139, 92, 246, 0.05);
+            border-radius: 8px;
+        }
+        
+        .rhythm-display {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            gap: 10px;
+        }
+        
+        .beat {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid var(--color-dyspraxia);
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--color-dyspraxia);
+            transition: all 0.2s ease;
+        }
+        
+        .beat.active {
+            background: var(--color-dyspraxia);
+            color: white;
+            transform: scale(1.2);
+        }
+        
+        .tap-btn {
+            width: 120px;
+            height: 120px;
+            margin: 40px auto;
+            border: 3px solid var(--color-dyspraxia);
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-dyspraxia), #f59e0b);
+            color: white;
+            font-size: 2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.3);
+        }
+        
+        .tap-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 5px 15px rgba(139, 92, 246, 0.5);
+        }
+        
+        .tap-btn:disabled {
+            background: #ccc;
+            border-color: #999;
+            cursor: not-allowed;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-label {
+            color: var(--color-text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .stat-value {
+            color: var(--color-dyspraxia);
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .start-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: var(--color-dyspraxia);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="activity-container">
+        <div class="activity-header">
+            <h1><i class="fa-solid fa-music"></i> Rhythm Tap</h1>
+            <button class="button-control" id="backBtn">
+                <i class="fa-solid fa-arrow-left"></i> Back
+            </button>
+        </div>
+        
+        <div class="game-content">
+            <div class="game-area">
+                <div class="title">Tap to the beat!</div>
+                <div class="instruction">Follow the rhythm and tap when the beat lights up</div>
+                
+                <div class="rhythm-display" id="rhythmDisplay"></div>
+                
+                <button class="tap-btn" id="tapBtn">TAP</button>
+                
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-label">Correct</div>
+                        <div class="stat-value" id="correct">0</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Accuracy</div>
+                        <div class="stat-value" id="accuracy">—</div>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="start-btn" id="startBtn">Start Game</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../js/notifications.js"></script>
+    <script>
+        const rhythmDisplay = document.getElementById('rhythmDisplay');
+        const tapBtn = document.getElementById('tapBtn');
+        const correctDisplay = document.getElementById('correct');
+        const accuracyDisplay = document.getElementById('accuracy');
+        const startBtn = document.getElementById('startBtn');
+        const backBtn = document.getElementById('backBtn');
+        
+        const numBeats = 8;
+        let currentBeat = 0;
+        let correctTaps = 0;
+        let totalTaps = 0;
+        let gameActive = false;
+        let tapAllowed = false;
+        
+        // Create rhythm display
+        for (let i = 0; i < numBeats; i++) {
+            const beat = document.createElement('div');
+            beat.className = 'beat';
+            beat.textContent = i + 1;
+            beat.dataset.index = i;
+            rhythmDisplay.appendChild(beat);
+        }
+        
+        const beats = document.querySelectorAll('.beat');
+        
+        tapBtn.addEventListener('click', () => {
+            if (!gameActive) return;
+            
+            totalTaps++;
+            if (tapAllowed) {
+                correctTaps++;
+                correctDisplay.textContent = correctTaps;
+                CognoNotifications?.toast?.success('Perfect timing!');
+            } else {
+                CognoNotifications?.toast?.error('Wrong timing!');
+            }
+            
+            const accy = Math.round(correctTaps / totalTaps * 100) || 0;
+            accuracyDisplay.textContent = accy + '%';
+        });
+        
+        startBtn.addEventListener('click', () => {
+            gameActive = true;
+            currentBeat = 0;
+            correctTaps = 0;
+            totalTaps = 0;
+            startBtn.disabled = true;
+            correctDisplay.textContent = '0';
+            accuracyDisplay.textContent = '—';
+            startBtn.disabled = true;
+            
+            playRhythm();
+        });
+        
+        async function playRhythm() {
+            for (let i = 0; i < 8; i++) {
+                await new Promise(resolve => setTimeout(resolve, 600));
+                
+                // Highlight beat
+                beats[i].classList.add('active');
+                
+                // Allow tap for 400ms
+                tapAllowed = true;
+                setTimeout(() => { tapAllowed = false; }, 400);
+                
+                // Remove highlight
+                setTimeout(() => {
+                    beats[i].classList.remove('active');
+                }, 200);
+            }
+            
+            gameActive = false;
+            const accuracy = Math.round(correctTaps / (totalTaps || 1) * 100);
+            CognoNotifications?.toast?.success(`Done! Accuracy: ${accuracy}%`);
+            startBtn.disabled = false;
+            
+            // Save activity to CognoTracker
+            CognoTracker?.saveActivity({
+                moduleId: 'dyspraxia',
+                activityId: 'rhythm-tap',
+                score: correctTaps,
+                maxScore: 8,
+                duration: 0,
+                metadata: { correctTaps, totalTaps, accuracy }
+            }).catch(console.error);
+        }
+        
+        backBtn.addEventListener('click', () => window.history.back());
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

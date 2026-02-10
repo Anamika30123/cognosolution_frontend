@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mirror Me - Dyspraxia Module | Cogno Solution</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        body { font-family: 'Lexend', sans-serif; background: #f8fafc; min-height: 100vh; }
+        
+        .game-card {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        }
+        
+        .pose-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: stretch;
+        }
+        
+        .pose-panel {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 16px;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .pose-panel.your-pose {
+            border-color: #a855f7;
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.2);
+        }
+        
+        .pose-panel.target-pose {
+            border-color: #f59e0b;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        
+        .panel-header.purple { color: #7c3aed; }
+        .panel-header.orange { color: #d97706; }
+        
+        .pose-display { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 20px;
+            min-height: 320px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #cbd5e1;
+        }
+        
+        .pose-display .pose-emoji { font-size: 5rem; margin-bottom: 12px; animation: pulse 2s infinite; }
+        .pose-display img { 
+            max-height: 280px; 
+            max-width: 100%; 
+            object-fit: contain; 
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .back-btn { 
+            display: inline-flex;
+            align-items: center;
+            color: #374151;
+            font-weight: 600;
+            padding: 10px 20px;
+            background: white;
+            border-radius: 12px;
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .back-btn:hover { background: #f1f5f9; transform: translateX(-5px); }
+        
+        video { 
+            width: 100%;
+            height: 320px;
+            object-fit: cover;
+            border: 3px solid #a855f7; 
+            border-radius: 12px; 
+            transition: all 0.3s;
+            background: #1a1a2e;
+        }
+        
+        .video-container { position: relative; border-radius: 12px; overflow: hidden; }
+        
+        #skeletonCanvas { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            pointer-events: none;
+        }
+        
+        .stability-indicator {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            backdrop-filter: blur(5px);
+        }
+        .stability-indicator.stable { background: linear-gradient(135deg, #22c55e, #16a34a); }
+        .stability-indicator.warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .stability-indicator.unstable { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid #bae6fd;
+        }
+        
+        .stat-card.purple { background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%); border-color: #e9d5ff; }
+        .stat-card.blue { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-color: #bae6fd; }
+        .stat-card.green { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-color: #bbf7d0; }
+        .stat-card.orange { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border-color: #fde68a; }
+        
+        .stat-value { font-size: 2rem; font-weight: 800; }
+        .stat-value.purple { color: #7c3aed; }
+        .stat-value.blue { color: #0284c7; }
+        .stat-value.green { color: #16a34a; }
+        .stat-value.orange { color: #d97706; }
+        
+        .stat-label { font-size: 0.8rem; color: #64748b; font-weight: 500; margin-top: 4px; }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #ec4899 0%, #f43f5e 100%);
+            color: white;
+            border: none;
+            padding: 16px 48px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(236, 72, 153, 0.4);
+        }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(236, 72, 153, 0.5); }
+        
+        .reset-btn {
+            background: #64748b;
+            color: white;
+            border: none;
+            padding: 16px 48px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .reset-btn:hover { background: #475569; }
+        
+        .instructions-card {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-radius: 16px;
+            padding: 24px;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .pose-name {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6">
+        <a href="index.html" class="back-btn">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            Back to Dyspraxia
+        </a>
+
+        <div class="max-w-5xl mx-auto game-card p-8 mt-4">
+            <!-- Header -->
+            <div class="text-center mb-6">
+                <h1 class="text-4xl font-bold bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent mb-2">🪞 Mirror Me</h1>
+                <p class="text-gray-600">Copy the poses shown on screen! Your skeleton shows how stable you are.</p>
+            </div>
+
+            <!-- Camera Notice -->
+            <div class="bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 rounded-xl p-4 mb-6 flex items-center gap-3">
+                <span class="text-2xl">📸</span>
+                <p class="text-amber-800 font-medium">Camera Required - Make sure you're visible and have space to move!</p>
+            </div>
+
+            <!-- Main Game Area -->
+            <div class="pose-container mb-6">
+                <!-- Your Pose Panel -->
+                <div class="pose-panel your-pose">
+                    <div class="panel-header purple">
+                        <span class="text-2xl">👤</span>
+                        Your Pose
+                    </div>
+                    <div class="video-container">
+                        <video id="videoElement" autoplay playsinline style="transform: scaleX(-1);"></video>
+                        <canvas id="skeletonCanvas"></canvas>
+                        <div id="stabilityIndicator" class="stability-indicator" style="display: none;">
+                            ⚖️ Checking stability...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Target Pose Panel -->
+                <div class="pose-panel target-pose">
+                    <div class="panel-header orange">
+                        <span class="text-2xl">🎯</span>
+                        Target Pose
+                    </div>
+                    <div class="pose-display" id="targetPose">
+                        <img id="poseImage" src="" alt="Target pose" style="display: none;">
+                        <div id="poseEmoji" class="pose-emoji">🙋</div>
+                        <div id="poseName" class="pose-name">Hands Up</div>
+                    </div>
+                    <p id="poseInstructions" class="text-center text-gray-600 font-medium mt-3">Raise both arms above your head</p>
+                </div>
+            </div>
+
+            <!-- Game Stats -->
+            <div class="stats-grid mb-6">
+                <div class="stat-card purple">
+                    <div class="stat-value purple" id="poseScore">0</div>
+                    <div class="stat-label">Correct Poses</div>
+                </div>
+                <div class="stat-card blue">
+                    <div class="stat-value blue" id="accuracy">0%</div>
+                    <div class="stat-label">Match Accuracy</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-value green" id="round">1</div>
+                    <div class="stat-label">Round / 2</div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-value orange" id="stabilityScore">--</div>
+                    <div class="stat-label">Stability</div>
+                </div>
+            </div>
+
+            <!-- Connection Status -->
+            <div id="connectionStatus" class="text-center mb-4">
+                <span class="text-amber-600 font-semibold">⏳ Connecting to camera...</span>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex gap-4 justify-center mb-6">
+                <button id="startBtn" class="start-btn">
+                    🎮 Start Game
+                </button>
+                <button id="resetBtn" class="reset-btn" style="display:none;">
+                    🔄 Reset
+                </button>
+            </div>
+
+            <!-- Instructions -->
+            <div class="instructions-card">
+                <h3 class="font-bold text-blue-900 mb-3">📋 How to Play:</h3>
+                <ol class="text-blue-800 space-y-2 ml-4">
+                    <li>✅ A target pose with image will be shown on the right</li>
+                    <li>✅ Copy the pose with your body - watch your skeleton!</li>
+                    <li>✅ Keep your posture stable (green = good!)</li>
+                    <li>✅ Hold the pose for 2 seconds</li>
+                    <li>✅ Complete both poses!</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Backend URL
+        const BACKEND_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+            ? 'http://localhost:5000'
+            : '';
+
+        const video = document.getElementById('videoElement');
+        const skeletonCanvas = document.getElementById('skeletonCanvas');
+        const skeletonCtx = skeletonCanvas.getContext('2d');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const scoreDisplay = document.getElementById('poseScore');
+        const accuracyDisplay = document.getElementById('accuracy');
+        const roundDisplay = document.getElementById('round');
+        const targetPoseDisplay = document.getElementById('targetPose');
+        const poseImage = document.getElementById('poseImage');
+        const poseEmoji = document.getElementById('poseEmoji');
+        const poseInstructions = document.getElementById('poseInstructions');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const stabilityIndicator = document.getElementById('stabilityIndicator');
+
+        let gameActive = false;
+        let currentRound = 1;
+        let score = 0;
+        let poseMatches = 0;
+        let poseLandmarks = [];
+        let currentTargetPose = 0;
+        let isAnalyzing = false;
+        let lastFrameTime = 0;
+        const FRAME_THROTTLE_MS = 100;
+
+        // MediaPipe Pose connections for skeleton
+        const POSE_CONNECTIONS = [
+            // Face
+            [0, 1], [1, 2], [2, 3], [3, 7], [0, 4], [4, 5], [5, 6], [6, 8],
+            // Torso
+            [9, 10], [11, 12], [11, 23], [12, 24], [23, 24],
+            // Left arm
+            [11, 13], [13, 15], [15, 17], [15, 19], [15, 21], [17, 19],
+            // Right arm
+            [12, 14], [14, 16], [16, 18], [16, 20], [16, 22], [18, 20],
+            // Left leg
+            [23, 25], [25, 27], [27, 29], [27, 31], [29, 31],
+            // Right leg
+            [24, 26], [26, 28], [28, 30], [28, 32], [30, 32]
+        ];
+
+        // Poses with image paths - images are in ../../assets/poses/
+        const poses = [
+            { emoji: '🙋', name: 'Hands Up', desc: 'Raise both arms above your head', image: '../../assets/poses/hands-up.png' },
+            { emoji: '🚶', name: 'Standing', desc: 'Stand naturally with arms down', image: '../../assets/poses/standing.png' }
+        ];
+        
+        const poseName = document.getElementById('poseName');
+        const stabilityScoreDisplay = document.getElementById('stabilityScore');
+
+        // Set up skeleton canvas size
+        function setupSkeletonCanvas() {
+            if (video.videoWidth > 0) {
+                skeletonCanvas.width = video.offsetWidth;
+                skeletonCanvas.height = video.offsetHeight;
+            }
+        }
+
+        // Draw skeleton on canvas
+        function drawSkeleton() {
+            if (!poseLandmarks || poseLandmarks.length === 0) return;
+
+            setupSkeletonCanvas();
+            skeletonCtx.clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
+
+            const width = skeletonCanvas.width;
+            const height = skeletonCanvas.height;
+
+            // Calculate stability score
+            const stabilityScore = calculateStability();
+            updateStabilityIndicator(stabilityScore);
+
+            // Choose skeleton color based on stability
+            let skeletonColor, jointColor, glowColor;
+            if (stabilityScore >= 80) {
+                skeletonColor = '#22c55e'; // Green - stable
+                jointColor = '#10b981';
+                glowColor = 'rgba(34, 197, 94, 0.5)';
+            } else if (stabilityScore >= 50) {
+                skeletonColor = '#f59e0b'; // Yellow - warning
+                jointColor = '#eab308';
+                glowColor = 'rgba(245, 158, 11, 0.5)';
+            } else {
+                skeletonColor = '#ef4444'; // Red - unstable
+                jointColor = '#dc2626';
+                glowColor = 'rgba(239, 68, 68, 0.5)';
+            }
+
+            // Draw connections (bones)
+            skeletonCtx.strokeStyle = skeletonColor;
+            skeletonCtx.lineWidth = 4;
+            skeletonCtx.lineCap = 'round';
+            skeletonCtx.shadowColor = glowColor;
+            skeletonCtx.shadowBlur = 10;
+
+            POSE_CONNECTIONS.forEach(([startIdx, endIdx]) => {
+                const start = poseLandmarks[startIdx];
+                const end = poseLandmarks[endIdx];
+                
+                if (start && end && start.visibility > 0.5 && end.visibility > 0.5) {
+                    // Mirror the x coordinate (since video is mirrored)
+                    const startX = (1 - start.x) * width;
+                    const startY = start.y * height;
+                    const endX = (1 - end.x) * width;
+                    const endY = end.y * height;
+
+                    skeletonCtx.beginPath();
+                    skeletonCtx.moveTo(startX, startY);
+                    skeletonCtx.lineTo(endX, endY);
+                    skeletonCtx.stroke();
+                }
+            });
+
+            // Draw joints
+            skeletonCtx.shadowBlur = 0;
+            poseLandmarks.forEach((landmark, idx) => {
+                if (landmark && landmark.visibility > 0.5) {
+                    const x = (1 - landmark.x) * width;
+                    const y = landmark.y * height;
+
+                    // Larger joints for key points
+                    const isKeyJoint = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].includes(idx);
+                    const radius = isKeyJoint ? 8 : 5;
+
+                    // Draw joint glow
+                    const gradient = skeletonCtx.createRadialGradient(x, y, 0, x, y, radius + 5);
+                    gradient.addColorStop(0, jointColor);
+                    gradient.addColorStop(0.5, skeletonColor);
+                    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+                    
+                    skeletonCtx.fillStyle = gradient;
+                    skeletonCtx.beginPath();
+                    skeletonCtx.arc(x, y, radius + 5, 0, Math.PI * 2);
+                    skeletonCtx.fill();
+
+                    // Draw joint center
+                    skeletonCtx.fillStyle = '#ffffff';
+                    skeletonCtx.beginPath();
+                    skeletonCtx.arc(x, y, radius / 2, 0, Math.PI * 2);
+                    skeletonCtx.fill();
+                }
+            });
+
+            // Draw center of mass indicator
+            drawCenterOfMass(width, height, skeletonColor);
+        }
+
+        // Calculate stability based on pose landmarks
+        function calculateStability() {
+            if (!poseLandmarks || poseLandmarks.length < 25) return 0;
+
+            const leftShoulder = poseLandmarks[11];
+            const rightShoulder = poseLandmarks[12];
+            const leftHip = poseLandmarks[23];
+            const rightHip = poseLandmarks[24];
+            const leftAnkle = poseLandmarks[27];
+            const rightAnkle = poseLandmarks[28];
+
+            if (!leftShoulder || !rightShoulder || !leftHip || !rightHip) return 0;
+
+            let score = 0;
+
+            // Check shoulder alignment (horizontal)
+            const shoulderDiff = Math.abs(leftShoulder.y - rightShoulder.y);
+            if (shoulderDiff < 0.05) score += 30;
+            else if (shoulderDiff < 0.1) score += 20;
+            else if (shoulderDiff < 0.15) score += 10;
+
+            // Check hip alignment (horizontal)
+            const hipDiff = Math.abs(leftHip.y - rightHip.y);
+            if (hipDiff < 0.05) score += 30;
+            else if (hipDiff < 0.1) score += 20;
+            else if (hipDiff < 0.15) score += 10;
+
+            // Check if standing upright (shoulders above hips)
+            if (leftShoulder.y < leftHip.y && rightShoulder.y < rightHip.y) {
+                score += 20;
+            }
+
+            // Check foot position (both feet visible and grounded)
+            if (leftAnkle && rightAnkle && leftAnkle.visibility > 0.5 && rightAnkle.visibility > 0.5) {
+                const footDiff = Math.abs(leftAnkle.y - rightAnkle.y);
+                if (footDiff < 0.1) score += 20;
+                else if (footDiff < 0.2) score += 10;
+            }
+
+            return Math.min(100, score);
+        }
+
+        // Update stability indicator
+        function updateStabilityIndicator(score) {
+            stabilityIndicator.style.display = 'block';
+            
+            // Update stat card
+            if (stabilityScoreDisplay) {
+                stabilityScoreDisplay.textContent = score + '%';
+            }
+            
+            if (score >= 80) {
+                stabilityIndicator.className = 'stability-indicator stable';
+                stabilityIndicator.innerHTML = `✓ Stable (${score}%)`;
+            } else if (score >= 50) {
+                stabilityIndicator.className = 'stability-indicator warning';
+                stabilityIndicator.innerHTML = `⚠️ Adjusting (${score}%)`;
+            } else {
+                stabilityIndicator.className = 'stability-indicator unstable';
+                stabilityIndicator.innerHTML = `⚖️ Unstable (${score}%)`;
+            }
+        }
+
+        // Draw center of mass
+        function drawCenterOfMass(width, height, color) {
+            if (!poseLandmarks || poseLandmarks.length < 25) return;
+
+            const leftHip = poseLandmarks[23];
+            const rightHip = poseLandmarks[24];
+
+            if (leftHip && rightHip) {
+                const centerX = (1 - (leftHip.x + rightHip.x) / 2) * width;
+                const centerY = ((leftHip.y + rightHip.y) / 2) * height;
+
+                // Draw center of mass marker
+                skeletonCtx.strokeStyle = color;
+                skeletonCtx.lineWidth = 2;
+                skeletonCtx.setLineDash([5, 5]);
+                
+                // Vertical line from center
+                skeletonCtx.beginPath();
+                skeletonCtx.moveTo(centerX, centerY);
+                skeletonCtx.lineTo(centerX, height);
+                skeletonCtx.stroke();
+                skeletonCtx.setLineDash([]);
+
+                // Circle at center of mass
+                skeletonCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                skeletonCtx.beginPath();
+                skeletonCtx.arc(centerX, centerY, 6, 0, Math.PI * 2);
+                skeletonCtx.fill();
+                skeletonCtx.strokeStyle = color;
+                skeletonCtx.lineWidth = 2;
+                skeletonCtx.stroke();
+            }
+        }
+
+        // Update target pose display
+        function updateTargetPose(poseIndex) {
+            const pose = poses[poseIndex];
+            
+            // Update pose name badge
+            if (poseName) {
+                poseName.textContent = pose.name;
+            }
+            
+            // Check if image is available
+            if (pose.image && pose.image.length > 0) {
+                poseImage.src = pose.image;
+                poseImage.style.display = 'block';
+                poseEmoji.style.display = 'none';
+            } else {
+                poseImage.style.display = 'none';
+                poseEmoji.style.display = 'block';
+                poseEmoji.textContent = pose.emoji;
+            }
+            
+            poseInstructions.textContent = pose.desc;
+        }
+
+        // Initialize camera
+        async function initCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 } 
+                });
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    video.play();
+                    setupSkeletonCanvas();
+                    // Start continuous skeleton tracking
+                    requestAnimationFrame(continuousTracking);
+                };
+                connectionStatus.innerHTML = '<span class="text-green-600">✅ Camera Connected - Ready to Play!</span>';
+            } catch (err) {
+                connectionStatus.innerHTML = '<span class="text-red-600">❌ Camera Access Denied</span>';
+            }
+        }
+
+        // Continuous tracking loop (runs even before game starts)
+        function continuousTracking() {
+            analyzeFrame();
+            requestAnimationFrame(continuousTracking);
+        }
+
+        // Analyze pose
+        async function analyzeFrame() {
+            if (!video.srcObject || video.videoWidth === 0) return;
+            if (isAnalyzing) return;
+            
+            const now = Date.now();
+            if (now - lastFrameTime < FRAME_THROTTLE_MS) return;
+            lastFrameTime = now;
+            isAnalyzing = true;
+
+            try {
+                const canvas_temp = document.createElement('canvas');
+                canvas_temp.width = video.videoWidth;
+                canvas_temp.height = video.videoHeight;
+                const ctx = canvas_temp.getContext('2d');
+                ctx.scale(-1, 1);
+                ctx.drawImage(video, -canvas_temp.width, 0);
+                
+                const imageData = canvas_temp.toDataURL('image/jpeg', 0.7);
+                const base64Data = imageData.split(',')[1];
+                const response = await fetch(`${BACKEND_URL}/api/dyspraxia/analyze-frame`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    mode: 'cors',
+                    body: JSON.stringify({
+                        frame_data: base64Data,
+                        exercise_type: 'body'
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.frame_received) {
+                        video.style.borderColor = '#22c55e';
+                        video.style.boxShadow = '0 0 20px rgba(34, 197, 94, 0.5)';
+                    }
+                    if (data.landmarks && data.landmarks.length > 0) {
+                        poseLandmarks = data.landmarks;
+                        drawSkeleton();
+                        if (gameActive) {
+                            checkPoseMatch();
+                        }
+                    } else {
+                        poseLandmarks = [];
+                        skeletonCtx.clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
+                        stabilityIndicator.style.display = 'none';
+                    }
+                } else {
+                    video.style.borderColor = '#ef4444';
+                }
+            } catch (err) {
+                console.error('Pose error:', err.message);
+                video.style.borderColor = '#f59e0b';
+            } finally {
+                isAnalyzing = false;
+            }
+        }
+
+        // Check if pose matches target
+        function checkPoseMatch() {
+            if (!poseLandmarks || poseLandmarks.length === 0) return;
+
+            // Get key landmarks
+            const leftShoulder = poseLandmarks[11];
+            const rightShoulder = poseLandmarks[12];
+            const leftElbow = poseLandmarks[13];
+            const rightElbow = poseLandmarks[14];
+            const leftHip = poseLandmarks[23];
+            const rightHip = poseLandmarks[24];
+
+            let matchScore = 0;
+            const targetPose = poses[currentTargetPose];
+
+            // Simple pose matching logic
+            switch(currentTargetPose) {
+                case 0: // Hands Up
+                    if (leftElbow && rightElbow && 
+                        leftElbow.y < leftShoulder.y && 
+                        rightElbow.y < rightShoulder.y) {
+                        matchScore = 90;
+                    }
+                    break;
+                case 1: // Standing
+                    if (leftShoulder && rightShoulder && leftHip && rightHip) {
+                        matchScore = 80;
+                    }
+                    break;
+                case 2: // Jumping Jack
+                    if (leftElbow && rightElbow && 
+                        leftElbow.x < leftShoulder.x - 0.3 && 
+                        rightElbow.x > rightShoulder.x + 0.3) {
+                        matchScore = 85;
+                    }
+                    break;
+            }
+
+            if (matchScore > 70) {
+                poseMatches++;
+                updateAccuracy();
+                if (poseMatches >= 3) {
+                    completePose();
+                }
+            }
+        }
+
+        // Update accuracy
+        function updateAccuracy() {
+            accuracyDisplay.textContent = Math.min(100, poseMatches * 33) + '%';
+        }
+
+        // Complete current pose
+        function completePose() {
+            score++;
+            scoreDisplay.textContent = score;
+            poseMatches = 0;
+            updateAccuracy();
+
+            currentRound++;
+            roundDisplay.textContent = currentRound;
+
+            if (currentRound > 2) {
+                gameActive = false;
+                (async () => {
+                    try {
+                        await CognoTracker.saveActivity({
+                            moduleId: 'dyspraxia',
+                            activityId: 'mirror-me',
+                            score: score,
+                            maxScore: 2,
+                            duration: 0,
+                            metadata: { posesMatched: score, totalPoses: 2 }
+                        });
+                    } catch (e) { console.error('Failed to save activity:', e); }
+                    alert(`🎮 Game Complete!\n\nPoses Matched: ${score}/2\n\nGreat job!`);
+                })();
+            } else {
+                currentTargetPose = (currentTargetPose + 1) % poses.length;
+                updateTargetPose(currentTargetPose);
+            }
+        }
+
+        startBtn.addEventListener('click', () => {
+            gameActive = true;
+            score = 0;
+            currentRound = 1;
+            currentTargetPose = 0;
+            poseMatches = 0;
+            scoreDisplay.textContent = '0';
+            roundDisplay.textContent = '1';
+            accuracyDisplay.textContent = '0%';
+
+            updateTargetPose(0);
+
+            startBtn.style.display = 'none';
+            resetBtn.style.display = 'inline-block';
+        });
+
+        resetBtn.addEventListener('click', () => {
+            location.reload();
+        });
+
+        initCamera();
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

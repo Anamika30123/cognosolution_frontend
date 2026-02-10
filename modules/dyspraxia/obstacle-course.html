@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obstacle Course - Dyspraxia Module | Cogno Solution</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        body { font-family: 'Lexend', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        #gameCanvas { width: 100%; height: 500px; background: linear-gradient(180deg, #87CEEB 0%, #FFD700 100%); border-radius: 10px; }
+        .back-btn { margin: 20px; }        video { border: 3px solid #9ca3af; border-radius: 8px; transition: border-color 0.2s, box-shadow 0.2s; }    </style>
+</head>
+<body>
+    <div class="p-6">
+        <a href="index.html" class="back-btn inline-flex items-center text-white hover:text-yellow-200 transition">
+            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            Back to Dyspraxia
+        </a>
+
+        <div class="max-w-4xl mx-auto bg-white rounded-2xl p-8 shadow-2xl">
+            <h1 class="text-4xl font-bold text-purple-600 mb-2">🏃 Obstacle Course</h1>
+            <p class="text-gray-600 mb-6">Navigate through virtual obstacles by jumping, ducking, and moving side to side!</p>
+
+            <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6 rounded">
+                <p class="text-yellow-800 font-semibold">⚠️ Camera Required - You need full body visibility and space to move!</p>
+            </div>
+
+            <!-- Webcam Feed -->
+            <div class="mb-6">
+                <video id="videoElement" autoplay playsinline class="w-full h-96 bg-black rounded-lg" style="transform: scaleX(-1);"></video>
+                <div id="connectionStatus" class="text-center mt-2 text-sm font-semibold">
+                    <span class="text-yellow-600">⏳ Connecting to camera...</span>
+                </div>
+            </div>
+
+            <!-- Game Stats -->
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-purple-600" id="obstacleScore">0</div>
+                    <div class="text-sm text-gray-600">Obstacles Passed</div>
+                </div>
+                <div class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-blue-600" id="successRate">100%</div>
+                    <div class="text-sm text-gray-600">Success Rate</div>
+                </div>
+                <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-green-600" id="gameTimer">30</div>
+                    <div class="text-sm text-gray-600">Seconds Left</div>
+                </div>
+            </div>
+
+            <!-- Game Canvas -->
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Controls -->
+            <div class="flex gap-4 justify-center mt-6">
+                <button id="startBtn" class="bg-gradient-to-r from-purple-500 to-indigo-600 text-white px-8 py-3 rounded-lg font-semibold hover:shadow-lg transition transform hover:scale-105">
+                    🎮 Start Game
+                </button>
+                <button id="resetBtn" class="bg-gray-400 text-white px-8 py-3 rounded-lg font-semibold hover:bg-gray-500 transition" style="display:none;">
+                    🔄 Reset
+                </button>
+            </div>
+
+            <!-- Instructions -->
+            <div class="mt-8 bg-blue-50 rounded-lg p-6 border-l-4 border-blue-500">
+                <h3 class="font-bold text-blue-900 mb-3">📋 How to Play:</h3>
+                <ol class="text-blue-800 space-y-2 ml-4">
+                    <li>✅ Obstacles will move toward you</li>
+                    <li>✅ Jump over HIGH obstacles (raise your body up)</li>
+                    <li>✅ Duck under LOW obstacles (bend down)</li>
+                    <li>✅ Move LEFT/RIGHT to avoid side obstacles</li>
+                    <li>✅ Pass as many as you can in 30 seconds!</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const video = document.getElementById('videoElement');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const scoreDisplay = document.getElementById('obstacleScore');
+        const successDisplay = document.getElementById('successRate');
+        const timerDisplay = document.getElementById('gameTimer');
+        const connectionStatus = document.getElementById('connectionStatus');
+
+        let gameActive = false;
+        let obstacles = [];
+        let score = 0;
+        let attempts = 0;
+        let timeRemaining = 30;
+        let poseLandmarks = [];
+        let bodyHeight = canvas.height / 2;
+        let bodyX = canvas.width / 2;
+
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        // Initialize camera
+        async function initCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 } 
+                });
+                video.srcObject = stream;
+                connectionStatus.innerHTML = '<span class="text-green-600">✅ Camera Connected - Ready to Play!</span>';
+            } catch (err) {
+                connectionStatus.innerHTML = '<span class="text-red-600">❌ Camera Access Denied</span>';
+            }
+        }
+
+        // Create obstacle
+        function createObstacle() {
+            const type = Math.random();
+            const obstacle = {
+                x: canvas.width,
+                y: type < 0.33 ? canvas.height * 0.3 : type < 0.66 ? canvas.height * 0.7 : canvas.height * 0.5,
+                width: 60,
+                height: 80,
+                velocity: -5,
+                type: type < 0.33 ? 'high' : type < 0.66 ? 'low' : 'middle',
+                passed: false
+            };
+            obstacles.push(obstacle);
+        }
+
+        // Draw obstacles
+        function drawObstacles() {
+            obstacles.forEach((obstacle, index) => {
+                // Draw obstacle
+                ctx.fillStyle = '#FF6B6B';
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+
+                // Draw icon
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 30px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⚠️', obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2);
+
+                obstacle.x += obstacle.velocity;
+
+                // Check if passed
+                if (!obstacle.passed && obstacle.x + obstacle.width < bodyX) {
+                    obstacle.passed = true;
+                    checkCollision(obstacle);
+                }
+
+                // Remove if off screen
+                if (obstacle.x < -100) {
+                    obstacles.splice(index, 1);
+                }
+            });
+        }
+
+        // Analyze body height/position
+        async function analyzeFrame() {
+            if (!gameActive || !video.srcObject || video.videoWidth === 0) return;
+
+            try {
+                const canvas_temp = document.createElement('canvas');
+                canvas_temp.width = video.videoWidth;
+                canvas_temp.height = video.videoHeight;
+                const ctx_temp = canvas_temp.getContext('2d');
+                ctx_temp.scale(-1, 1);
+                ctx_temp.drawImage(video, -canvas_temp.width, 0);
+                
+                const imageData = canvas_temp.toDataURL('image/jpeg', 0.8);
+                const base64Data = imageData.split(',')[1];
+                const response = await fetch('/api/dyspraxia/analyze-frame', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        frame_data: base64Data,
+                        exercise_type: 'body'
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.frame_received) {
+                        video.style.borderColor = '#22c55e';
+                        video.style.boxShadow = '0 0 20px rgba(34, 197, 94, 0.5)';
+                    }
+                    if (data.landmarks && data.landmarks.length > 0) {
+                        poseLandmarks = data.landmarks;
+                        
+                        // Get body position
+                        const leftShoulder = data.landmarks[11];
+                        const rightShoulder = data.landmarks[12];
+                        const leftHip = data.landmarks[23];
+                        const rightHip = data.landmarks[24];
+
+                        if (leftShoulder && rightShoulder && leftHip && rightHip) {
+                            const shoulderY = ((leftShoulder.y + rightShoulder.y) / 2) * canvas.height;
+                            const hipY = ((leftHip.y + rightHip.y) / 2) * canvas.height;
+                            
+                            // Calculate body height ratio
+                            bodyHeight = (hipY - shoulderY) / (canvas.height / 4);
+                            bodyX = ((leftShoulder.x + rightShoulder.x) / 2) * canvas.width;
+                        }
+                    }
+                } else {
+                    video.style.borderColor = '#ef4444';
+                }
+            } catch (err) {
+                console.error('Frame error:', err.message);
+                video.style.borderColor = '#f59e0b';
+            }
+        }
+
+        // Check collision with obstacle
+        function checkCollision(obstacle) {
+            attempts++;
+            let collision = false;
+
+            switch(obstacle.type) {
+                case 'high':
+                    // Need to jump (body height > 4)
+                    if (bodyHeight < 0.3) collision = true;
+                    break;
+                case 'low':
+                    // Need to duck (body height < 2)
+                    if (bodyHeight > 0.7) collision = true;
+                    break;
+                case 'middle':
+                    // Need to move side to side
+                    collision = false; // Simplified
+            }
+
+            if (!collision) {
+                score++;
+                scoreDisplay.textContent = score;
+            }
+            updateSuccessRate();
+        }
+
+        // Update success rate
+        function updateSuccessRate() {
+            const rate = attempts > 0 ? Math.round((score / attempts) * 100) : 100;
+            successDisplay.textContent = rate + '%';
+        }
+
+        // Game loop
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw ground
+            ctx.fillStyle = '#8B7355';
+            ctx.fillRect(0, canvas.height * 0.7, canvas.width, canvas.height * 0.3);
+
+            if (gameActive) {
+                analyzeFrame();
+                drawObstacles();
+
+                if (Math.random() < 0.04) {
+                    createObstacle();
+                }
+
+                // Draw player
+                ctx.fillStyle = '#4CAF50';
+                ctx.fillRect(50, canvas.height * 0.5, 50, bodyHeight * 100);
+
+                // Status
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                ctx.font = '14px Lexend';
+                ctx.fillText(`Body Height: ${bodyHeight.toFixed(2)}`, 20, 30);
+            } else {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.font = 'bold 24px Lexend';
+                ctx.textAlign = 'center';
+                ctx.fillText('Press Start to Begin!', canvas.width / 2, canvas.height / 2);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        startBtn.addEventListener('click', () => {
+            gameActive = true;
+            score = 0;
+            attempts = 0;
+            obstacles = [];
+            timeRemaining = 30;
+            scoreDisplay.textContent = '0';
+            successDisplay.textContent = '100%';
+            startBtn.style.display = 'none';
+            resetBtn.style.display = 'inline-block';
+
+            const timerInterval = setInterval(() => {
+                timeRemaining--;
+                timerDisplay.textContent = timeRemaining;
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    gameActive = false;
+                    const successRate = attempts > 0 ? Math.round((score / attempts) * 100) : 100;
+                    (async () => {
+                        try {
+                            await CognoTracker.saveActivity({
+                                moduleId: 'dyspraxia',
+                                activityId: 'obstacle-course',
+                                score: score,
+                                maxScore: attempts,
+                                duration: 30,
+                                metadata: { obstaclesPassed: score, totalAttempts: attempts, successRate: successRate }
+                            });
+                        } catch (e) { console.error('Failed to save activity:', e); }
+                        alert(`🎮 Game Over!\n\nObstacles Passed: ${score}\nSuccess Rate: ${successRate}%`);
+                    })();
+                }
+            }, 1000);
+        });
+
+        resetBtn.addEventListener('click', () => {
+            location.reload();
+        });
+
+        initCamera();
+        gameLoop();
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

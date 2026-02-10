@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Click Sequence - Click objects in the correct order">
+    <title>Click Sequence - Cogno Solution</title>
+    
+    <link rel="icon" href="../../assets/images/icons/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../../css/responsive.css">
+    <link rel="stylesheet" href="../../css/components.css">
+    <link rel="stylesheet" href="../../css/dark-mode.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        .activity-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 40px;
+            background: var(--color-background);
+        }
+        
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        .activity-header h1 {
+            font-size: 2.5rem;
+            color: var(--color-dyspraxia);
+            margin: 0;
+        }
+        
+        .button-control {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #6b7280;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .game-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+        }
+        
+        .game-area {
+            background: var(--color-surface);
+            border-radius: 16px;
+            padding: 40px;
+            border: 3px solid var(--color-dyspraxia);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        .title {
+            font-size: 1.5rem;
+            color: var(--color-text-secondary);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .instruction {
+            text-align: center;
+            color: var(--color-text-secondary);
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(139, 92, 246, 0.05);
+            border-radius: 8px;
+        }
+        
+        .game-canvas {
+            width: 100%;
+            height: 350px;
+            background: white;
+            border: 2px solid var(--color-dyspraxia);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .clickable-object {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 3px solid var(--color-dyspraxia);
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.8rem;
+            transition: all 0.2s ease;
+        }
+        
+        .clickable-object:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(139, 92, 246, 0.3);
+        }
+        
+        .clickable-object.clicked {
+            background: #6b7280;
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .clickable-object.next {
+            animation: pulse 0.8s infinite;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-label {
+            color: var(--color-text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .stat-value {
+            color: var(--color-dyspraxia);
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .start-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: var(--color-dyspraxia);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+    </style>
+</head>
+<body>
+    <div class="activity-container">
+        <div class="activity-header">
+            <h1><i class="fa-solid fa-circle"></i> Click Sequence</h1>
+            <button class="button-control" id="backBtn">
+                <i class="fa-solid fa-arrow-left"></i> Back
+            </button>
+        </div>
+        
+        <div class="game-content">
+            <div class="game-area">
+                <div class="title">Click the circles in order</div>
+                <div class="instruction" id="instruction">Click "Start" to begin</div>
+                
+                <div class="game-canvas" id="gameCanvas"></div>
+                
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-label">Progress</div>
+                        <div class="stat-value" id="progress">0/8</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Errors</div>
+                        <div class="stat-value" id="errors">0</div>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="start-btn" id="startBtn">Start Game</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../js/notifications.js"></script>
+    <script>
+        const gameCanvas = document.getElementById('gameCanvas');
+        const progressDisplay = document.getElementById('progress');
+        const errorsDisplay = document.getElementById('errors');
+        const instruction = document.getElementById('instruction');
+        const startBtn = document.getElementById('startBtn');
+        const backBtn = document.getElementById('backBtn');
+        
+        let gameObjects = [];
+        let nextIndex = 0;
+        let errors = 0;
+        let gameActive = false;
+        
+        function createGameObjects() {
+            gameCanvas.innerHTML = '';
+            gameObjects = [];
+            const numObjects = 8;
+            
+            for (let i = 1; i <= numObjects; i++) {
+                const obj = document.createElement('div');
+                obj.className = 'clickable-object';
+                obj.dataset.number = i;
+                obj.textContent = i;
+                
+                const x = Math.random() * (gameCanvas.offsetWidth - 100);
+                const y = Math.random() * (gameCanvas.offsetHeight - 100);
+                obj.style.left = x + 'px';
+                obj.style.top = y + 'px';
+                
+                obj.addEventListener('click', () => clickObject(obj));
+                gameCanvas.appendChild(obj);
+                gameObjects.push(obj);
+            }
+            
+            // Highlight first
+            gameObjects[0].classList.add('next');
+        }
+        
+        function clickObject(obj) {
+            if (!gameActive) return;
+            
+            const num = parseInt(obj.dataset.number);
+            
+            if (num === nextIndex + 1) {
+                obj.classList.add('clicked');
+                obj.classList.remove('next');
+                nextIndex++;
+                progressDisplay.textContent = nextIndex + '/' + gameObjects.length;
+                CognoNotifications?.toast?.success('Correct!');
+                
+                if (nextIndex < gameObjects.length) {
+                    gameObjects[nextIndex].classList.add('next');
+                } else {
+                    gameActive = false;
+                    instruction.textContent = 'All clicked! Well done!';
+                    startBtn.disabled = false;
+                    CognoNotifications?.toast?.success('Perfect! Completed with ' + errors + ' errors');
+                    
+                    // Save activity to CognoTracker
+                    CognoTracker?.saveActivity({
+                        moduleId: 'dyspraxia',
+                        activityId: 'click-sequence',
+                        score: gameObjects.length - errors,
+                        maxScore: gameObjects.length,
+                        duration: 0,
+                        metadata: { totalClicks: gameObjects.length, errors }
+                    }).catch(console.error);
+                }
+            } else {
+                errors++;
+                errorsDisplay.textContent = errors;
+                CognoNotifications?.toast?.error('Wrong sequence!');
+            }
+        }
+        
+        startBtn.addEventListener('click', () => {
+            gameActive = true;
+            nextIndex = 0;
+            errors = 0;
+            startBtn.disabled = true;
+            progressDisplay.textContent = '0/' + gameObjects.length;
+            errorsDisplay.textContent = '0';
+            instruction.textContent = 'Click the circles in order!';
+            createGameObjects();
+        });
+        
+        backBtn.addEventListener('click', () => window.history.back());
+        
+        createGameObjects();
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

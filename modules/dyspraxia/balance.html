@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balance Exercises - Dyspraxia Module | Cogno Solution</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        body { font-family: 'Lexend', sans-serif; }
+        .exercise-card {
+            transition: all 0.3s;
+        }
+        .exercise-card:hover {
+            transform: translateY(-5px);
+        }
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        .balance-figure {
+            transition: all 0.3s ease-out;
+        }
+        @keyframes wobble {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(3deg); }
+            75% { transform: rotate(-3deg); }
+        }
+        .wobble {
+            animation: wobble 0.5s ease-in-out;
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .breathe {
+            animation: breathe 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-cyan-50 via-white to-teal-50 min-h-screen">
+    <!-- Sidebar -->
+    <aside class="fixed left-0 top-0 h-full w-64 bg-white shadow-xl z-50 transform transition-transform lg:translate-x-0 -translate-x-full" id="sidebar">
+        <div class="p-6 border-b border-gray-100">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-teal-500 rounded-xl flex items-center justify-center">
+                    <span class="text-white font-bold text-lg">C</span>
+                </div>
+                <span class="text-xl font-bold text-gray-800">Cogno</span>
+            </div>
+        </div>
+        
+        <nav class="p-4 space-y-2">
+            <a href="../../dashboard/index.html" class="flex items-center space-x-3 px-4 py-3 rounded-xl text-gray-600 hover:bg-cyan-50 hover:text-cyan-600 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="index.html" class="flex items-center space-x-3 px-4 py-3 rounded-xl bg-cyan-100 text-cyan-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Dyspraxia Module</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="lg:ml-64 p-6">
+        <!-- Mobile Header -->
+        <div class="lg:hidden flex items-center justify-between mb-6">
+            <button onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')" class="p-2 rounded-lg bg-white shadow">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <span class="font-semibold text-gray-800">Balance Exercises</span>
+            <div class="w-10"></div>
+        </div>
+
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+            <div>
+                <div class="flex items-center space-x-3 mb-2">
+                    <a href="index.html" class="text-cyan-600 hover:text-cyan-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    </a>
+                    <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Balance Exercises</h1>
+                </div>
+                <p class="text-gray-600">Improve coordination and stability with guided exercises</p>
+            </div>
+        </div>
+
+        <!-- Session Stats -->
+        <div class="grid grid-cols-3 gap-4 mb-8">
+            <div class="bg-white rounded-xl p-4 shadow-sm text-center">
+                <div class="text-2xl font-bold text-cyan-600" id="exercisesCompleted">0</div>
+                <div class="text-xs text-gray-500">Completed</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm text-center">
+                <div class="text-2xl font-bold text-teal-600" id="totalTime">0:00</div>
+                <div class="text-xs text-gray-500">Time</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm text-center">
+                <div class="text-2xl font-bold text-green-600" id="streak">0</div>
+                <div class="text-xs text-gray-500">Day Streak</div>
+            </div>
+        </div>
+
+        <!-- Exercise Selection -->
+        <div id="exerciseSelection" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <div onclick="startExercise('one-foot')" class="exercise-card bg-gradient-to-br from-cyan-500 to-blue-500 rounded-2xl p-6 text-white shadow-lg cursor-pointer">
+                <div class="text-4xl mb-4">🦩</div>
+                <h3 class="text-xl font-bold mb-2">One Foot Stand</h3>
+                <p class="text-cyan-100 text-sm">Practice standing on one foot. Start with 10 seconds!</p>
+                <div class="mt-4 flex items-center text-xs text-cyan-200">
+                    <span class="px-2 py-1 bg-white/20 rounded">Beginner</span>
+                    <span class="ml-2">30 sec</span>
+                </div>
+            </div>
+            
+            <div onclick="startExercise('heel-toe')" class="exercise-card bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl p-6 text-white shadow-lg cursor-pointer">
+                <div class="text-4xl mb-4">👣</div>
+                <h3 class="text-xl font-bold mb-2">Heel-to-Toe Walk</h3>
+                <p class="text-purple-100 text-sm">Walk in a straight line, placing heel to toe</p>
+                <div class="mt-4 flex items-center text-xs text-purple-200">
+                    <span class="px-2 py-1 bg-white/20 rounded">Beginner</span>
+                    <span class="ml-2">1 min</span>
+                </div>
+            </div>
+            
+            <div onclick="startExercise('balance-reach')" class="exercise-card bg-gradient-to-br from-green-500 to-teal-500 rounded-2xl p-6 text-white shadow-lg cursor-pointer">
+                <div class="text-4xl mb-4">🙆</div>
+                <h3 class="text-xl font-bold mb-2">Balance & Reach</h3>
+                <p class="text-green-100 text-sm">Stand on one foot and reach in different directions</p>
+                <div class="mt-4 flex items-center text-xs text-green-200">
+                    <span class="px-2 py-1 bg-white/20 rounded">Intermediate</span>
+                    <span class="ml-2">2 min</span>
+                </div>
+            </div>
+            
+            <div onclick="startExercise('tree-pose')" class="exercise-card bg-gradient-to-br from-orange-500 to-red-500 rounded-2xl p-6 text-white shadow-lg cursor-pointer">
+                <div class="text-4xl mb-4">🌳</div>
+                <h3 class="text-xl font-bold mb-2">Tree Pose</h3>
+                <p class="text-orange-100 text-sm">A calming yoga pose for balance and focus</p>
+                <div class="mt-4 flex items-center text-xs text-orange-200">
+                    <span class="px-2 py-1 bg-white/20 rounded">Intermediate</span>
+                    <span class="ml-2">2 min</span>
+                </div>
+            </div>
+            
+            <div onclick="startExercise('sit-stand')" class="exercise-card bg-gradient-to-br from-indigo-500 to-blue-500 rounded-2xl p-6 text-white shadow-lg cursor-pointer">
+                <div class="text-4xl mb-4">🪑</div>
+                <h3 class="text-xl font-bold mb-2">Sit to Stand</h3>
+                <p class="text-indigo-100 text-sm">Practice standing up and sitting down smoothly</p>
+                <div class="mt-4 flex items-center text-xs text-indigo-200">
+                    <span class="px-2 py-1 bg-white/20 rounded">Beginner</span>
+                    <span class="ml-2">1 min</span>
+                </div>
+            </div>
+            
+            <div onclick="startExercise('eyes-closed')" class="exercise-card bg-gradient-to-br from-yellow-500 to-orange-500 rounded-2xl p-6 text-white shadow-lg cursor-pointer">
+                <div class="text-4xl mb-4">😌</div>
+                <h3 class="text-xl font-bold mb-2">Eyes Closed Balance</h3>
+                <p class="text-yellow-100 text-sm">Stand still with eyes closed for sensory challenge</p>
+                <div class="mt-4 flex items-center text-xs text-yellow-200">
+                    <span class="px-2 py-1 bg-white/20 rounded">Advanced</span>
+                    <span class="ml-2">1 min</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exercise View (hidden by default) -->
+        <div id="exerciseView" class="hidden">
+            <!-- Back Button -->
+            <button onclick="exitExercise()" class="flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-6">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                Back to Exercises
+            </button>
+
+            <!-- Exercise Content -->
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-cyan-500 to-teal-500 p-6 text-white">
+                    <h2 class="text-2xl font-bold" id="exerciseTitle">One Foot Stand</h2>
+                    <p class="text-cyan-100" id="exerciseSubtitle">Practice your balance</p>
+                </div>
+
+                <!-- Main Content -->
+                <div class="p-8">
+                    <!-- Timer Circle -->
+                    <div class="flex justify-center mb-8">
+                        <div class="relative">
+                            <svg class="w-48 h-48 progress-ring">
+                                <circle cx="96" cy="96" r="88" stroke="#e5e7eb" stroke-width="8" fill="none"/>
+                                <circle id="progressCircle" cx="96" cy="96" r="88" stroke="#06b6d4" stroke-width="8" fill="none" 
+                                    stroke-dasharray="553" stroke-dashoffset="0" stroke-linecap="round"/>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-5xl font-bold text-gray-800" id="timerDisplay">30</span>
+                                <span class="text-sm text-gray-500">seconds</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Instructions -->
+                    <div class="bg-cyan-50 rounded-xl p-6 mb-8">
+                        <h3 class="font-semibold text-cyan-800 mb-3">Instructions:</h3>
+                        <ol class="space-y-2 text-cyan-700" id="exerciseInstructions">
+                            <li class="flex items-start gap-2">
+                                <span class="bg-cyan-200 text-cyan-800 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-sm">1</span>
+                                <span>Stand near a wall or chair for support if needed</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="bg-cyan-200 text-cyan-800 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-sm">2</span>
+                                <span>Lift one foot off the ground</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="bg-cyan-200 text-cyan-800 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-sm">3</span>
+                                <span>Hold the position and try to stay balanced</span>
+                            </li>
+                        </ol>
+                    </div>
+
+                    <!-- Visual Guide -->
+                    <div class="text-center mb-8">
+                        <div class="inline-block p-8 bg-gradient-to-br from-cyan-100 to-teal-100 rounded-2xl">
+                            <div id="exerciseAnimation" class="text-8xl breathe">🦩</div>
+                        </div>
+                        <p class="mt-4 text-gray-600" id="exerciseTip">Focus on a point in front of you to help maintain balance</p>
+                    </div>
+
+                    <!-- Control Buttons -->
+                    <div class="flex justify-center gap-4">
+                        <button onclick="startTimer()" id="startBtn" class="px-8 py-4 bg-gradient-to-r from-cyan-500 to-teal-500 text-white rounded-xl font-semibold text-lg hover:from-cyan-600 hover:to-teal-600 transition-all shadow-lg">
+                            Start Exercise
+                        </button>
+                        <button onclick="pauseTimer()" id="pauseBtn" class="hidden px-8 py-4 bg-gray-200 text-gray-700 rounded-xl font-semibold text-lg hover:bg-gray-300 transition-all">
+                            Pause
+                        </button>
+                        <button onclick="resetTimer()" id="resetBtn" class="hidden px-8 py-4 bg-gray-200 text-gray-700 rounded-xl font-semibold text-lg hover:bg-gray-300 transition-all">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completion Modal -->
+        <div id="completionModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 text-center">
+                <div class="text-6xl mb-4">🎉</div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">Exercise Complete!</h3>
+                <p class="text-gray-600 mb-6" id="completionMessage">Great job maintaining your balance!</p>
+                <div class="flex gap-4 justify-center">
+                    <button onclick="repeatExercise()" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-300">
+                        Repeat
+                    </button>
+                    <button onclick="nextExercise()" class="px-6 py-3 bg-gradient-to-r from-cyan-500 to-teal-500 text-white rounded-xl font-semibold">
+                        Next Exercise
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Safety Tips -->
+        <div class="bg-gradient-to-r from-yellow-100 to-orange-100 rounded-2xl p-6 mt-8">
+            <h3 class="font-semibold text-orange-800 mb-4">⚠️ Safety First</h3>
+            <ul class="grid md:grid-cols-2 gap-3 text-sm text-orange-700">
+                <li class="flex items-start gap-2">
+                    <span>✓</span>
+                    <span>Always have a wall, chair, or adult nearby for support</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span>✓</span>
+                    <span>Practice on a flat, non-slippery surface</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span>✓</span>
+                    <span>Stop immediately if you feel dizzy or unsteady</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span>✓</span>
+                    <span>It's okay to use support - progress gradually!</span>
+                </li>
+            </ul>
+        </div>
+    </main>
+
+    <script>
+        // Exercise data
+        const exercises = {
+            'one-foot': {
+                title: 'One Foot Stand',
+                subtitle: 'Build foundational balance',
+                duration: 30,
+                emoji: '🦩',
+                instructions: [
+                    'Stand near a wall or chair for support if needed',
+                    'Lift one foot off the ground, bending your knee',
+                    'Hold the position for the full time',
+                    'Keep your eyes focused on a fixed point ahead'
+                ],
+                tip: 'Focus on a point in front of you to help maintain balance'
+            },
+            'heel-toe': {
+                title: 'Heel-to-Toe Walk',
+                subtitle: 'Improve coordination',
+                duration: 60,
+                emoji: '👣',
+                instructions: [
+                    'Find a straight line (real or imaginary)',
+                    'Place your heel directly in front of your other toe',
+                    'Walk forward slowly, heel touching toe each step',
+                    'Keep your arms out for balance if needed'
+                ],
+                tip: 'Imagine you\'re walking on a tightrope!'
+            },
+            'balance-reach': {
+                title: 'Balance & Reach',
+                subtitle: 'Challenge your stability',
+                duration: 120,
+                emoji: '🙆',
+                instructions: [
+                    'Stand on your right foot',
+                    'Slowly reach your left arm forward',
+                    'Then reach to the side, then back',
+                    'Switch feet and repeat'
+                ],
+                tip: 'Move slowly and control each movement'
+            },
+            'tree-pose': {
+                title: 'Tree Pose',
+                subtitle: 'Yoga balance pose',
+                duration: 120,
+                emoji: '🌳',
+                instructions: [
+                    'Stand tall with feet together',
+                    'Shift weight to your left foot',
+                    'Place right foot on left inner thigh or calf (not knee!)',
+                    'Bring hands together at chest or raise overhead'
+                ],
+                tip: 'Like a tree, find your roots and grow tall!'
+            },
+            'sit-stand': {
+                title: 'Sit to Stand',
+                subtitle: 'Functional balance',
+                duration: 60,
+                emoji: '🪑',
+                instructions: [
+                    'Sit on a sturdy chair',
+                    'Cross your arms over your chest',
+                    'Stand up slowly without using your hands',
+                    'Sit back down with control - repeat!'
+                ],
+                tip: 'Use your leg muscles, not momentum'
+            },
+            'eyes-closed': {
+                title: 'Eyes Closed Balance',
+                subtitle: 'Advanced sensory challenge',
+                duration: 60,
+                emoji: '😌',
+                instructions: [
+                    'Stand with feet hip-width apart near support',
+                    'Slowly close your eyes',
+                    'Feel your balance through your feet',
+                    'Try to stay still for the full time'
+                ],
+                tip: 'This is hard! Use support whenever needed'
+            }
+        };
+
+        let currentExercise = null;
+        let timerInterval = null;
+        let timeRemaining = 0;
+        let isPaused = false;
+        let totalTimeElapsed = 0;
+        let exercisesCompletedCount = 0;
+
+        function startExercise(exerciseId) {
+            currentExercise = exercises[exerciseId];
+            timeRemaining = currentExercise.duration;
+            isPaused = false;
+            
+            document.getElementById('exerciseSelection').classList.add('hidden');
+            document.getElementById('exerciseView').classList.remove('hidden');
+            
+            // Update content
+            document.getElementById('exerciseTitle').textContent = currentExercise.title;
+            document.getElementById('exerciseSubtitle').textContent = currentExercise.subtitle;
+            document.getElementById('timerDisplay').textContent = currentExercise.duration;
+            document.getElementById('exerciseAnimation').textContent = currentExercise.emoji;
+            document.getElementById('exerciseTip').textContent = currentExercise.tip;
+            
+            // Update instructions
+            const instructionsList = document.getElementById('exerciseInstructions');
+            instructionsList.innerHTML = currentExercise.instructions.map((inst, i) => `
+                <li class="flex items-start gap-2">
+                    <span class="bg-cyan-200 text-cyan-800 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-sm">${i + 1}</span>
+                    <span>${inst}</span>
+                </li>
+            `).join('');
+            
+            // Reset UI
+            document.getElementById('startBtn').classList.remove('hidden');
+            document.getElementById('pauseBtn').classList.add('hidden');
+            document.getElementById('resetBtn').classList.add('hidden');
+            updateProgressCircle(0);
+        }
+
+        function exitExercise() {
+            if (timerInterval) clearInterval(timerInterval);
+            document.getElementById('exerciseSelection').classList.remove('hidden');
+            document.getElementById('exerciseView').classList.add('hidden');
+            currentExercise = null;
+        }
+
+        function startTimer() {
+            document.getElementById('startBtn').classList.add('hidden');
+            document.getElementById('pauseBtn').classList.remove('hidden');
+            document.getElementById('resetBtn').classList.remove('hidden');
+            document.getElementById('pauseBtn').textContent = 'Pause';
+            
+            isPaused = false;
+            
+            // Play start sound (optional)
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance('Begin');
+                utterance.rate = 0.8;
+                speechSynthesis.speak(utterance);
+            }
+            
+            timerInterval = setInterval(() => {
+                if (!isPaused) {
+                    timeRemaining--;
+                    totalTimeElapsed++;
+                    
+                    updateTimerDisplay();
+                    updateProgressCircle((currentExercise.duration - timeRemaining) / currentExercise.duration);
+                    updateTotalTime();
+                    
+                    // Countdown announcements
+                    if (timeRemaining === 10 || timeRemaining === 5 || timeRemaining === 3) {
+                        if ('speechSynthesis' in window) {
+                            const utterance = new SpeechSynthesisUtterance(timeRemaining.toString());
+                            speechSynthesis.speak(utterance);
+                        }
+                    }
+                    
+                    if (timeRemaining <= 0) {
+                        clearInterval(timerInterval);
+                        exerciseComplete();
+                    }
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isPaused = !isPaused;
+            document.getElementById('pauseBtn').textContent = isPaused ? 'Resume' : 'Pause';
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timeRemaining = currentExercise.duration;
+            updateTimerDisplay();
+            updateProgressCircle(0);
+            
+            document.getElementById('startBtn').classList.remove('hidden');
+            document.getElementById('pauseBtn').classList.add('hidden');
+            document.getElementById('resetBtn').classList.add('hidden');
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timerDisplay').textContent = timeRemaining;
+        }
+
+        function updateProgressCircle(progress) {
+            const circle = document.getElementById('progressCircle');
+            const circumference = 2 * Math.PI * 88;
+            const offset = circumference - (progress * circumference);
+            circle.style.strokeDashoffset = offset;
+        }
+
+        function updateTotalTime() {
+            const mins = Math.floor(totalTimeElapsed / 60);
+            const secs = totalTimeElapsed % 60;
+            document.getElementById('totalTime').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function exerciseComplete() {
+            exercisesCompletedCount++;
+            document.getElementById('exercisesCompleted').textContent = exercisesCompletedCount;
+            
+            // Save activity to CognoTracker
+            (async () => {
+                try {
+                    await CognoTracker.saveActivity({
+                        moduleId: 'dyspraxia',
+                        activityId: 'balance-exercise',
+                        score: 100,
+                        maxScore: 100,
+                        duration: currentExercise.duration,
+                        metadata: { 
+                            exerciseName: currentExercise.title, 
+                            exercisesCompletedToday: exercisesCompletedCount,
+                            totalTimeElapsed: totalTimeElapsed
+                        }
+                    });
+                } catch (e) { console.error('Failed to save activity:', e); }
+            })();
+            
+            // Play completion sound
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance('Great job!');
+                speechSynthesis.speak(utterance);
+            }
+            
+            // Show completion modal
+            document.getElementById('completionModal').classList.remove('hidden');
+        }
+
+        function repeatExercise() {
+            document.getElementById('completionModal').classList.add('hidden');
+            resetTimer();
+        }
+
+        function nextExercise() {
+            document.getElementById('completionModal').classList.add('hidden');
+            exitExercise();
+        }
+
+        // Load streak from localStorage
+        document.addEventListener('DOMContentLoaded', () => {
+            const lastPractice = localStorage.getItem('cogno_balance_last');
+            const streak = parseInt(localStorage.getItem('cogno_balance_streak') || '0');
+            
+            const today = new Date().toDateString();
+            if (lastPractice === today) {
+                document.getElementById('streak').textContent = streak;
+            } else {
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+                if (lastPractice === yesterday) {
+                    document.getElementById('streak').textContent = streak;
+                } else {
+                    document.getElementById('streak').textContent = '0';
+                }
+            }
+        });
+
+        // Save progress when completing exercise
+        window.addEventListener('beforeunload', () => {
+            if (exercisesCompletedCount > 0) {
+                const today = new Date().toDateString();
+                const lastPractice = localStorage.getItem('cogno_balance_last');
+                let streak = parseInt(localStorage.getItem('cogno_balance_streak') || '0');
+                
+                if (lastPractice !== today) {
+                    const yesterday = new Date(Date.now() - 86400000).toDateString();
+                    if (lastPractice === yesterday) {
+                        streak++;
+                    } else {
+                        streak = 1;
+                    }
+                    localStorage.setItem('cogno_balance_streak', streak);
+                    localStorage.setItem('cogno_balance_last', today);
+                }
+            }
+        });
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>

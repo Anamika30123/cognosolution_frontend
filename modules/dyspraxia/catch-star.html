@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch the Star - Dyspraxia Module | Cogno Solution</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Supabase and Activity Tracker -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../js/supabase-client.js"></script>
+    <script src="../../js/activity-tracker.js"></script>
+    <link rel="stylesheet" href="../../css/mobile-nav.css">
+    <style>
+        /* Mobile Navigation Styles */
+        @media (max-width: 768px) {
+            body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; }
+        }
+        @media (min-width: 769px) { .bottom-nav { display: none !important; } }
+    </style>
+
+    <style>
+        body { font-family: 'Lexend', sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); min-height: 100vh; }
+        .game-container { position: relative; width: 100%; max-width: 800px; margin: 0 auto; }
+        #gameCanvas { 
+            width: 100%; 
+            height: 500px; 
+            background: linear-gradient(180deg, #0c0c1d 0%, #1a1a3e 50%, #2d2d5a 100%); 
+            border-radius: 10px; 
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+        }
+        .score-display { font-size: 2rem; font-weight: bold; color: white; text-align: center; margin: 20px 0; }
+        .instruction { color: rgba(255,255,255,0.9); text-align: center; padding: 15px; background: rgba(255, 215, 0, 0.2); border-radius: 8px; margin-bottom: 20px; border: 1px solid rgba(255, 215, 0, 0.3); }
+        .webcam-feed { position: relative; }
+        video { 
+            width: 100%; 
+            height: 400px; 
+            background: black; 
+            border-radius: 10px; 
+            border: 3px solid #9ca3af;
+            transform: scaleX(-1);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .back-btn { margin: 20px; }
+        .star-emoji { font-size: 2rem; }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6">
+        <a href="index.html" class="back-btn inline-flex items-center text-yellow-400 hover:text-yellow-200 transition">
+            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            Back to Dyspraxia
+        </a>
+
+        <div class="max-w-4xl mx-auto bg-gray-900 bg-opacity-90 rounded-2xl p-8 shadow-2xl border border-yellow-500 border-opacity-30">
+            <h1 class="text-4xl font-bold text-yellow-400 mb-2">⭐ Catch the Star</h1>
+            <p class="text-gray-300 mb-6">Form a basket with your hands to catch falling stars!</p>
+
+            <div class="instruction">
+                🌟 <strong>How to Play</strong> - Cup your hands together to form a basket shape. Catch falling stars before they disappear!
+            </div>
+
+            <!-- Webcam Feed -->
+            <div class="webcam-feed mb-6">
+                <video id="videoElement" autoplay playsinline></video>
+                <div id="connectionStatus" class="text-center mt-2 text-sm font-semibold">
+                    <span class="text-yellow-400">⏳ Connecting to camera...</span>
+                </div>
+            </div>
+
+            <!-- Game Stats -->
+            <div class="grid grid-cols-4 gap-4 mb-6">
+                <div class="bg-gradient-to-br from-yellow-900 to-yellow-800 rounded-lg p-4 text-center border border-yellow-600">
+                    <div class="text-3xl font-bold text-yellow-400" id="starScore">0</div>
+                    <div class="text-sm text-yellow-200">Stars Caught</div>
+                </div>
+                <div class="bg-gradient-to-br from-purple-900 to-purple-800 rounded-lg p-4 text-center border border-purple-600">
+                    <div class="text-3xl font-bold text-purple-400" id="combo">0x</div>
+                    <div class="text-sm text-purple-200">Combo</div>
+                </div>
+                <div class="bg-gradient-to-br from-blue-900 to-blue-800 rounded-lg p-4 text-center border border-blue-600">
+                    <div class="text-3xl font-bold text-blue-400" id="missed">0</div>
+                    <div class="text-sm text-blue-200">Missed</div>
+                </div>
+                <div class="bg-gradient-to-br from-green-900 to-green-800 rounded-lg p-4 text-center border border-green-600">
+                    <div class="text-3xl font-bold text-green-400" id="gameTimer">45</div>
+                    <div class="text-sm text-green-200">Seconds Left</div>
+                </div>
+            </div>
+
+            <!-- Game Canvas -->
+            <div class="game-container mb-6">
+                <canvas id="gameCanvas"></canvas>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex gap-4 justify-center">
+                <button id="startBtn" class="bg-gradient-to-r from-yellow-500 to-orange-500 text-gray-900 px-8 py-3 rounded-lg font-bold hover:shadow-lg transition transform hover:scale-105">
+                    ⭐ Start Game
+                </button>
+                <button id="resetBtn" class="bg-gray-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-gray-500 transition" style="display:none;">
+                    🔄 Reset
+                </button>
+            </div>
+
+            <!-- Instructions -->
+            <div class="mt-8 bg-gray-800 rounded-lg p-6 border-l-4 border-yellow-500">
+                <h3 class="font-bold text-yellow-400 mb-3">📋 How to Play:</h3>
+                <ol class="text-gray-300 space-y-2 ml-4">
+                    <li>✅ Allow camera access when prompted</li>
+                    <li>✅ Click "Start Game" to begin</li>
+                    <li>✅ Cup your hands together to form a basket 🧺</li>
+                    <li>✅ Move the basket to catch falling stars</li>
+                    <li>✅ Build combos by catching stars consecutively!</li>
+                    <li>✅ Your hand basket is shown as a glowing net</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Backend API URL
+        const BACKEND_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+            ? 'http://localhost:5000'
+            : '';
+        
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const video = document.getElementById('videoElement');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const scoreDisplay = document.getElementById('starScore');
+        const comboDisplay = document.getElementById('combo');
+        const missedDisplay = document.getElementById('missed');
+        const timerDisplay = document.getElementById('gameTimer');
+        const connectionStatus = document.getElementById('connectionStatus');
+
+        let gameActive = false;
+        let stars = [];
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let missed = 0;
+        let timeRemaining = 45;
+        let gameStartTime = 0;
+        let handLandmarks = [];
+        let backendConnected = false;
+        let frameAnalysisEnabled = true;
+        let lastFrameAnalysis = 0;
+        let isAnalyzing = false;
+        const FRAME_THROTTLE_MS = 80;
+
+        // MediaPipe hand connections
+        const HAND_CONNECTIONS = [
+            [0, 1], [1, 2], [2, 3], [3, 4],
+            [0, 5], [5, 6], [6, 7], [7, 8],
+            [0, 9], [9, 10], [10, 11], [11, 12],
+            [0, 13], [13, 14], [14, 15], [15, 16],
+            [0, 17], [17, 18], [18, 19], [19, 20],
+            [5, 9], [9, 13], [13, 17]
+        ];
+
+        // Basket detection points (fingertips and palm)
+        const BASKET_POINTS = [4, 8, 12, 16, 20]; // Fingertips
+        const PALM_POINTS = [0, 5, 9, 13, 17]; // Palm base
+
+        // Canvas setup
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        // Draw starfield background
+        let backgroundStars = [];
+        for (let i = 0; i < 100; i++) {
+            backgroundStars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 2,
+                twinkle: Math.random() * Math.PI * 2
+            });
+        }
+
+        function drawBackground() {
+            // Dark space background
+            ctx.fillStyle = '#0c0c1d';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Twinkling stars
+            const time = Date.now() / 1000;
+            backgroundStars.forEach(star => {
+                const opacity = 0.3 + 0.7 * Math.sin(time * 2 + star.twinkle);
+                ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Draw hand as a basket/net shape
+        function drawHandBasket() {
+            if (!handLandmarks || handLandmarks.length === 0) return;
+
+            handLandmarks.forEach((hand, handIndex) => {
+                // Get fingertip positions
+                const fingertips = BASKET_POINTS.map(idx => ({
+                    x: hand[idx].x * canvas.width,
+                    y: hand[idx].y * canvas.height
+                }));
+                
+                // Get palm positions
+                const palmPoints = PALM_POINTS.map(idx => ({
+                    x: hand[idx].x * canvas.width,
+                    y: hand[idx].y * canvas.height
+                }));
+
+                // Calculate basket center
+                const centerX = fingertips.reduce((sum, p) => sum + p.x, 0) / fingertips.length;
+                const centerY = fingertips.reduce((sum, p) => sum + p.y, 0) / fingertips.length;
+                const palmCenterY = palmPoints.reduce((sum, p) => sum + p.y, 0) / palmPoints.length;
+
+                // Draw basket net (curved lines between fingertips)
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = '#FFD700';
+                ctx.shadowBlur = 15;
+
+                // Draw basket rim (connect fingertips)
+                ctx.beginPath();
+                ctx.moveTo(fingertips[0].x, fingertips[0].y);
+                for (let i = 1; i < fingertips.length; i++) {
+                    ctx.lineTo(fingertips[i].x, fingertips[i].y);
+                }
+                ctx.stroke();
+
+                // Draw net pattern inside basket
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.5)';
+                ctx.lineWidth = 2;
+                
+                // Horizontal net lines
+                for (let i = 0; i < 3; i++) {
+                    const t = (i + 1) / 4;
+                    ctx.beginPath();
+                    fingertips.forEach((tip, idx) => {
+                        const palm = palmPoints[Math.min(idx, palmPoints.length - 1)];
+                        const x = tip.x + (palm.x - tip.x) * t;
+                        const y = tip.y + (palm.y - tip.y) * t;
+                        if (idx === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    ctx.stroke();
+                }
+
+                // Vertical net lines (from fingertips to palm)
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
+                fingertips.forEach((tip, idx) => {
+                    const palm = palmPoints[Math.min(idx, palmPoints.length - 1)];
+                    ctx.beginPath();
+                    ctx.moveTo(tip.x, tip.y);
+                    ctx.quadraticCurveTo(centerX, (tip.y + palmCenterY) / 2, palm.x, palm.y);
+                    ctx.stroke();
+                });
+
+                // Draw glowing fingertip markers
+                fingertips.forEach((tip, idx) => {
+                    const gradient = ctx.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, 12);
+                    gradient.addColorStop(0, '#FFFFFF');
+                    gradient.addColorStop(0.3, '#FFD700');
+                    gradient.addColorStop(1, 'rgba(255, 215, 0, 0)');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(tip.x, tip.y, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Draw hand skeleton (subtle)
+                ctx.strokeStyle = 'rgba(100, 200, 255, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.shadowBlur = 0;
+                
+                HAND_CONNECTIONS.forEach(([start, end]) => {
+                    if (hand[start] && hand[end]) {
+                        ctx.beginPath();
+                        ctx.moveTo(hand[start].x * canvas.width, hand[start].y * canvas.height);
+                        ctx.lineTo(hand[end].x * canvas.width, hand[end].y * canvas.height);
+                        ctx.stroke();
+                    }
+                });
+
+                // Draw basket indicator
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.8)';
+                ctx.font = 'bold 14px Lexend';
+                ctx.fillText('🧺', centerX - 10, palmCenterY + 30);
+            });
+
+            ctx.shadowBlur = 0;
+        }
+
+        // Check if basket catches a star
+        function getBasketBounds() {
+            if (!handLandmarks || handLandmarks.length === 0) return null;
+
+            let minX = Infinity, maxX = -Infinity;
+            let minY = Infinity, maxY = -Infinity;
+
+            handLandmarks.forEach(hand => {
+                // Use fingertips and palm to define basket area
+                [...BASKET_POINTS, ...PALM_POINTS].forEach(idx => {
+                    const x = hand[idx].x * canvas.width;
+                    const y = hand[idx].y * canvas.height;
+                    minX = Math.min(minX, x);
+                    maxX = Math.max(maxX, x);
+                    minY = Math.min(minY, y);
+                    maxY = Math.max(maxY, y);
+                });
+            });
+
+            // If two hands, combine them into one basket
+            if (handLandmarks.length === 2) {
+                return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY };
+            }
+
+            return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY };
+        }
+
+        // Create star
+        function createStar() {
+            const size = 20 + Math.random() * 15;
+            const star = {
+                x: 50 + Math.random() * (canvas.width - 100),
+                y: -30,
+                size: size,
+                velocity: 2 + Math.random() * 2,
+                rotation: 0,
+                rotationSpeed: (Math.random() - 0.5) * 0.1,
+                color: Math.random() > 0.8 ? '#FF69B4' : '#FFD700', // Rare pink stars
+                points: Math.random() > 0.9 ? 6 : 5,
+                isSpecial: Math.random() > 0.9
+            };
+            stars.push(star);
+        }
+
+        // Draw star shape
+        function drawStar(x, y, radius, points, rotation, color, isSpecial) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            
+            // Glow effect
+            ctx.shadowColor = color;
+            ctx.shadowBlur = isSpecial ? 25 : 15;
+            
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            
+            for (let i = 0; i < points * 2; i++) {
+                const r = i % 2 === 0 ? radius : radius / 2;
+                const angle = (i * Math.PI) / points - Math.PI / 2;
+                if (i === 0) {
+                    ctx.moveTo(r * Math.cos(angle), r * Math.sin(angle));
+                } else {
+                    ctx.lineTo(r * Math.cos(angle), r * Math.sin(angle));
+                }
+            }
+            ctx.closePath();
+            ctx.fill();
+            
+            // Inner highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.beginPath();
+            ctx.arc(0, 0, radius / 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+            ctx.shadowBlur = 0;
+        }
+
+        // Draw all stars
+        function drawStars() {
+            stars.forEach((star, index) => {
+                drawStar(star.x, star.y, star.size, star.points, star.rotation, star.color, star.isSpecial);
+                
+                // Update position
+                star.y += star.velocity;
+                star.rotation += star.rotationSpeed;
+
+                // Check if caught by basket
+                const basket = getBasketBounds();
+                if (basket && gameActive) {
+                    if (star.x > basket.minX - 20 && star.x < basket.maxX + 20 &&
+                        star.y > basket.minY - 10 && star.y < basket.maxY + 10) {
+                        // Caught!
+                        const points = star.isSpecial ? 5 : 1;
+                        score += points * (1 + Math.floor(combo / 5));
+                        combo++;
+                        maxCombo = Math.max(maxCombo, combo);
+                        stars.splice(index, 1);
+                        scoreDisplay.textContent = score;
+                        comboDisplay.textContent = combo + 'x';
+                        
+                        // Combo color effect
+                        if (combo >= 10) {
+                            comboDisplay.style.color = '#FF69B4';
+                        } else if (combo >= 5) {
+                            comboDisplay.style.color = '#00FF00';
+                        } else {
+                            comboDisplay.style.color = '#A855F7';
+                        }
+                        return;
+                    }
+                }
+
+                // Off screen - missed
+                if (star.y > canvas.height + 50) {
+                    if (gameActive) {
+                        missed++;
+                        combo = 0;
+                        comboDisplay.textContent = '0x';
+                        comboDisplay.style.color = '#A855F7';
+                        missedDisplay.textContent = missed;
+                    }
+                    stars.splice(index, 1);
+                }
+            });
+        }
+
+        // Check backend connection
+        async function checkBackendConnection() {
+            try {
+                const response = await fetch(`${BACKEND_URL}/health`, { method: 'GET', mode: 'cors' });
+                if (response.ok) {
+                    const data = await response.json();
+                    backendConnected = true;
+                    if (!data.services?.mediapipe) {
+                        connectionStatus.innerHTML = '<span class="text-yellow-400">⚠️ Backend running but MediaPipe not available</span>';
+                        frameAnalysisEnabled = false;
+                    }
+                    return true;
+                }
+            } catch (err) {
+                connectionStatus.innerHTML = `<span class="text-red-500">❌ Backend not running! Start Flask server.</span>`;
+                backendConnected = false;
+                frameAnalysisEnabled = false;
+            }
+            return false;
+        }
+
+        // Initialize camera
+        async function initCamera() {
+            await checkBackendConnection();
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+                video.srcObject = stream;
+                
+                if (backendConnected && frameAnalysisEnabled) {
+                    connectionStatus.innerHTML = '<span class="text-green-400">✅ Camera + Backend Ready - Form a basket with your hands!</span>';
+                } else {
+                    connectionStatus.innerHTML = '<span class="text-yellow-400">📷 Camera Ready - Start backend for hand tracking</span>';
+                }
+                
+                video.onloadedmetadata = () => video.play();
+            } catch (err) {
+                connectionStatus.innerHTML = '<span class="text-red-500">❌ Camera Access Denied</span>';
+            }
+        }
+
+        // Analyze frame for hand detection
+        async function analyzeFrame() {
+            if (!video.srcObject || video.videoWidth === 0) return;
+            if (!frameAnalysisEnabled) return;
+            if (isAnalyzing) return;
+            
+            const now = Date.now();
+            if (now - lastFrameAnalysis < FRAME_THROTTLE_MS) return;
+            lastFrameAnalysis = now;
+            isAnalyzing = true;
+
+            try {
+                const canvas_temp = document.createElement('canvas');
+                canvas_temp.width = video.videoWidth;
+                canvas_temp.height = video.videoHeight;
+                const ctx_temp = canvas_temp.getContext('2d');
+                
+                ctx_temp.scale(-1, 1);
+                ctx_temp.drawImage(video, -canvas_temp.width, 0);
+                
+                const imageData = canvas_temp.toDataURL('image/jpeg', 0.7);
+                const base64Data = imageData.split(',')[1];
+                
+                const response = await fetch(`${BACKEND_URL}/api/dyspraxia/analyze-frame`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    mode: 'cors',
+                    body: JSON.stringify({ frame_data: base64Data, exercise_type: 'hands' })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.hands_detected && data.hand_landmarks && data.hand_landmarks.length > 0) {
+                        handLandmarks = data.hand_landmarks;
+                        video.style.borderColor = '#FFD700';
+                        video.style.boxShadow = '0 0 30px rgba(255, 215, 0, 0.6)';
+                    } else {
+                        handLandmarks = [];
+                        video.style.borderColor = '#22c55e';
+                        video.style.boxShadow = '0 0 20px rgba(34, 197, 94, 0.3)';
+                    }
+                } else {
+                    video.style.borderColor = '#ef4444';
+                }
+            } catch (err) {
+                video.style.borderColor = '#f59e0b';
+            } finally {
+                isAnalyzing = false;
+            }
+        }
+
+        // Game loop
+        function gameLoop() {
+            drawBackground();
+            
+            // Always analyze frames and draw hand
+            analyzeFrame();
+            drawHandBasket();
+
+            // Game info
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.8)';
+            ctx.font = '16px Lexend';
+            ctx.textAlign = 'left';
+            ctx.fillText('Cup your hands to form a basket and catch stars!', 20, 30);
+
+            if (gameActive) {
+                drawStars();
+
+                // Spawn stars
+                if (Math.random() < 0.03) {
+                    createStar();
+                }
+            } else {
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.9)';
+                ctx.font = 'bold 28px Lexend';
+                ctx.textAlign = 'center';
+                ctx.fillText('⭐ Press Start to Begin! ⭐', canvas.width / 2, canvas.height / 2);
+                
+                if (handLandmarks.length > 0) {
+                    ctx.fillStyle = 'rgba(34, 197, 94, 0.8)';
+                    ctx.font = '16px Lexend';
+                    ctx.fillText('✓ Hands detected! Basket ready.', canvas.width / 2, canvas.height / 2 + 40);
+                } else {
+                    ctx.fillStyle = 'rgba(255, 165, 0, 0.8)';
+                    ctx.font = '16px Lexend';
+                    ctx.fillText('Show your hands to the camera...', canvas.width / 2, canvas.height / 2 + 40);
+                }
+                ctx.textAlign = 'left';
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start game
+        startBtn.addEventListener('click', () => {
+            gameActive = true;
+            gameStartTime = Date.now();
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            missed = 0;
+            timeRemaining = 45;
+            stars = [];
+            scoreDisplay.textContent = '0';
+            comboDisplay.textContent = '0x';
+            missedDisplay.textContent = '0';
+            startBtn.style.display = 'none';
+            resetBtn.style.display = 'inline-block';
+
+            // Timer
+            const timer = setInterval(() => {
+                timeRemaining--;
+                timerDisplay.textContent = timeRemaining;
+                
+                if (timeRemaining <= 0) {
+                    clearInterval(timer);
+                    endGame();
+                }
+            }, 1000);
+        });
+
+        // End game
+        async function endGame() {
+            gameActive = false;
+            startBtn.style.display = 'inline-block';
+            resetBtn.style.display = 'none';
+            
+            // Calculate final score
+            const finalScore = score;
+            const accuracy = score + missed > 0 ? Math.round((score / (score + missed)) * 100) : 100;
+            
+            alert(`⭐ Game Over! ⭐\n\nStars Caught: ${score}\nMax Combo: ${maxCombo}x\nMissed: ${missed}\nAccuracy: ${accuracy}%`);
+            
+            // Save progress
+            if (typeof saveActivityProgress === 'function') {
+                await saveActivityProgress('catch-star', 'dyspraxia', finalScore, 100, {
+                    stars_caught: score,
+                    max_combo: maxCombo,
+                    missed: missed,
+                    accuracy: accuracy,
+                    time_played: 45
+                });
+            }
+        }
+
+        // Reset
+        resetBtn.addEventListener('click', () => {
+            location.reload();
+        });
+
+        // Initialize
+        initCamera();
+        gameLoop();
+    </script>
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="../../dashboard/child-dashboard.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="../../learn/index.html" class="nav-item active">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Learn</span>
+        </a>
+        <a href="../../doctors/index.html" class="nav-item">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Doctors</span>
+        </a>
+        <a href="../../learning-hub/index.html" class="nav-item">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Hub</span>
+        </a>
+        <a href="../../progress/index.html" class="nav-item">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Progress</span>
+        </a>
+        <a href="../../profile/index.html" class="nav-item">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+</body>
+</html>
